@@ -1,11 +1,149 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Sidebar from '../components/Sidebar.astro';
+import Header from '../components/Header.astro';
+import StatCard from '../components/StatCard.astro';
+import CourseCard from '../components/CourseCard.astro';
+import { courses, userStats } from '../data/mockData';
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="Dashboard | AstroLearn">
+	<Sidebar slot="sidebar" />
+	<Header slot="header" />
+
+	<div class="dashboard-overview">
+		<header class="page-header">
+			<div class="welcome">
+				<h1>¡Hola de nuevo, Kevin! 👋</h1>
+				<p>Es un gran día para aprender algo nuevo.</p>
+			</div>
+			<button class="upgrade-btn">Ver Plan Pro</button>
+		</header>
+
+		<div class="stats-grid">
+			<StatCard 
+				label="Cursos completados" 
+				value={userStats.completedCourses} 
+				icon="🎓" 
+				trend="+2 este mes"
+			/>
+			<StatCard 
+				label="Horas de estudio" 
+				value={userStats.studyHours} 
+				icon="⏱️" 
+				trend="+12h esta semana"
+			/>
+			<StatCard 
+				label="Puntos Astro" 
+				value={userStats.points} 
+				icon="✨" 
+			/>
+			<StatCard 
+				label="Nivel actual" 
+				value={userStats.rank} 
+				icon="🚀" 
+			/>
+		</div>
+
+		<section class="courses-section">
+			<div class="section-header">
+				<h2>Mis Cursos Activos</h2>
+				<a href="#" class="view-all">Ver todos</a>
+			</div>
+			
+			<div class="courses-grid">
+				{courses.map(course => (
+					<CourseCard course={course} />
+				))}
+			</div>
+		</section>
+	</div>
 </Layout>
+
+<style>
+	.dashboard-overview {
+		display: flex;
+		flex-direction: column;
+		gap: 2.5rem;
+	}
+
+	.page-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.welcome h1 {
+		font-size: 1.875rem;
+		font-weight: 700;
+		color: var(--text-main);
+		margin-bottom: 0.25rem;
+	}
+
+	.welcome p {
+		color: var(--text-muted);
+		font-size: 1.05rem;
+	}
+
+	.upgrade-btn {
+		padding: 0.75rem 1.5rem;
+		background: var(--primary);
+		color: white;
+		border: none;
+		border-radius: var(--radius-md);
+		font-weight: 600;
+		cursor: pointer;
+		transition: background 0.2s;
+	}
+
+	.upgrade-btn:hover {
+		background: var(--primary-dark);
+	}
+
+	.stats-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+		gap: 1.5rem;
+	}
+
+	.courses-section {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+	}
+
+	.section-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.section-header h2 {
+		font-size: 1.25rem;
+		font-weight: 700;
+	}
+
+	.view-all {
+		color: var(--primary);
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.courses-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		gap: 2rem;
+	}
+
+	@media (max-width: 640px) {
+		.page-header {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 1rem;
+		}
+		
+		.upgrade-btn {
+			width: 100%;
+		}
+	}
+</style>

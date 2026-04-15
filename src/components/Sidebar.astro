@@ -1,0 +1,125 @@
+---
+const navItems = [
+  { icon: '🏠', label: 'Dashboard', active: true },
+  { icon: '📚', label: 'Mis Cursos', active: false },
+  { icon: '🔍', label: 'Explorar', active: false },
+  { icon: '🏆', label: 'Logros', active: false },
+  { icon: '⚙️', label: 'Configuración', active: false },
+];
+---
+
+<div class="sidebar">
+  <div class="logo">
+    <span class="logo-icon">🚀</span>
+    <span class="logo-text">AstroLearn</span>
+  </div>
+  
+  <nav class="nav">
+    {navItems.map(item => (
+      <a href="#" class={`nav-item ${item.active ? 'active' : ''}`}>
+        <span class="nav-icon">{item.icon}</span>
+        <span class="nav-label">{item.label}</span>
+      </a>
+    ))}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-badge">
+      <div class="badge-icon">💎</div>
+      <div class="badge-text">
+        <p class="badge-title">Pro Plan</p>
+        <p class="badge-sub">Actualizar ahora</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sidebar {
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    height: 100vh;
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 3rem;
+  }
+
+  .logo-icon {
+    font-size: 1.5rem;
+  }
+
+  .logo-text {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    transition: all 0.2s;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .nav-item:hover {
+    background: var(--bg-main);
+    color: var(--text-main);
+  }
+
+  .nav-item.active {
+    background: var(--primary);
+    color: var(--white);
+  }
+
+  .nav-icon {
+    font-size: 1.25rem;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+  }
+
+  .user-badge {
+    background: #f1f5f9;
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .badge-icon {
+    font-size: 1.5rem;
+  }
+
+  .badge-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .badge-sub {
+    font-size: 0.75rem;
+    color: var(--primary);
+    font-weight: 500;
+  }
+</style>
