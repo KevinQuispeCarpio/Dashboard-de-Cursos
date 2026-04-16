@@ -1,0 +1,113 @@
+---
+import StudentLayout from '../layouts/StudentLayout.astro';
+
+const skills = [
+  { id: 1, name: 'Web Core', x: 50, y: 15, unlocked: true, desc: 'Dominio de HTML5 semántico y CSS moderno.' },
+  { id: 2, name: 'Astro Architecture', x: 25, y: 45, unlocked: true, desc: 'Arquitectura de islas y optimización de rendimiento.' },
+  { id: 3, name: 'Advanced SQL', x: 75, y: 45, unlocked: false, desc: 'Consultas complejas, joins y optimización de DB.' },
+  { id: 4, name: 'Creative UI', x: 15, y: 80, unlocked: false, desc: 'Animaciones avanzadas y micro-interacciones.' },
+  { id: 5, name: 'Backend Logic', x: 85, y: 80, unlocked: false, desc: 'Estructura de datos y lógica de servidor robusta.' },
+];
+---
+
+<StudentLayout title="Habilidades | AstroLearn">
+  <div class="skills-hub">
+    <header class="skills-header">
+      <h1>Tu Árbol de Conocimiento</h1>
+      <p>Desbloquea nuevos nodos completando lecciones.</p>
+    </header>
+
+    <div class="skills-container glass-container">
+      <div class="skills-sidebar" id="skillInfo">
+        <h2>Habilidades</h2>
+        <div class="info-box">
+          <h3 id="skillTitle">Selecciona un nodo</h3>
+          <p id="skillDesc">Explora tu progreso en el mapa estelar.</p>
+        </div>
+      </div>
+
+      <div class="skills-map">
+        <svg class="map-svg" viewBox="0 0 100 100">
+          <line x1="50" y1="15" x2="25" y2="45" class="map-line active" />
+          <line x1="50" y1="15" x2="75" y2="45" class="map-line" />
+          <line x1="25" y1="45" x2="15" y2="80" class="map-line" />
+          <line x1="75" y1="45" x2="85" y2="80" class="map-line" />
+        </svg>
+
+        {skills.map(s => (
+          <button 
+            class={`node-btn ${s.unlocked ? 'active' : 'locked'}`}
+            style={`left: ${s.x}%; top: ${s.y}%;`}
+            data-title={s.name}
+            data-desc={s.desc}
+          >
+            <div class="node-core"></div>
+            <span class="node-label">{s.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+</StudentLayout>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const btns = document.querySelectorAll('.node-btn');
+    const title = document.getElementById('skillTitle');
+    const desc = document.getElementById('skillDesc');
+
+    btns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (title) title.textContent = btn.getAttribute('data-title');
+        if (desc) desc.textContent = btn.getAttribute('data-desc');
+        
+        btns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+  });
+</script>
+
+<style>
+  .skills-hub { display: flex; flex-direction: column; gap: 2rem; }
+  .skills-header { margin-bottom: 1rem; }
+  .skills-header h1 { font-size: 2.5rem; font-weight: 800; }
+  .skills-header p { color: var(--hub-muted); font-weight: 600; }
+
+  .glass-container {
+    background: var(--hub-surface);
+    border-radius: 32px;
+    height: 65vh;
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    border: 1px solid rgba(255,255,255,0.05);
+    overflow: hidden;
+  }
+
+  .skills-sidebar { padding: 3rem; border-right: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.2); }
+  .skills-sidebar h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; color: var(--hub-muted); margin-bottom: 2rem; }
+  .info-box h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem; color: var(--hub-accent); }
+  .info-box p { font-size: 1rem; line-height: 1.6; color: var(--hub-muted); }
+
+  .skills-map { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  .map-svg { position: absolute; width: 100%; height: 100%; stroke: rgba(255,255,255,0.05); stroke-width: 0.5; }
+  .map-line.active { stroke: var(--hub-accent); opacity: 0.5; stroke-width: 0.8; }
+
+  .node-btn {
+    position: absolute; transform: translate(-50%, -50%);
+    background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  }
+
+  .node-core { width: 12px; height: 12px; border-radius: 50%; background: #333; border: 2px solid #444; transition: all 0.3s; }
+  .node-btn.active .node-core { background: var(--hub-accent); border-color: white; box-shadow: 0 0 20px var(--hub-accent); }
+  .node-btn.selected .node-core { transform: scale(2); background: white; box-shadow: 0 0 30px white; }
+
+  .node-label { font-size: 0.7rem; font-weight: 800; color: var(--hub-muted); text-transform: uppercase; white-space: nowrap; }
+  .node-btn.active .node-label { color: white; }
+
+  @media (max-width: 1024px) {
+    .glass-container { grid-template-columns: 1fr; height: auto; }
+    .skills-sidebar { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .skills-map { height: 500px; }
+  }
+</style>

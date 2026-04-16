@@ -1,0 +1,93 @@
+---
+import StudentLayout from '../layouts/StudentLayout.astro';
+import { db, UserStats, eq } from 'astro:db';
+import { actions } from 'astro:actions';
+
+const stats = await db.select().from(UserStats);
+const user = stats[0];
+---
+
+<StudentLayout title="Mi Perfil | AstroLearn">
+  <div class="profile-container">
+    <header class="profile-hero-mini">
+      <h1>Configuración de Perfil</h1>
+      <p>Personaliza tu experiencia en la plataforma.</p>
+    </header>
+
+    <div class="profile-grid">
+      <section class="profile-card glass-card">
+        <form action={actions.updateProfile} method="POST" class="profile-form">
+          <div class="avatar-edit">
+            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.userAvatar}`} alt="Avatar" id="currentAvatar" />
+            <input type="hidden" name="userAvatar" value={user?.userAvatar} id="avatarInput" />
+            <button type="button" id="randomizeAvatar" class="rnd-btn">🎲 Cambiar</button>
+          </div>
+
+          <div class="form-body">
+            <div class="input-group">
+              <label>Nombre Público</label>
+              <input type="text" name="userName" value={user?.userName} required />
+            </div>
+            <div class="input-group">
+              <label>Rango Actual</label>
+              <input type="text" value={user?.rank} disabled class="disabled-input" />
+            </div>
+            <button type="submit" class="save-btn">Guardar Cambios</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="stats-overview glass-card">
+        <h3>Tu Progreso Total</h3>
+        <div class="xp-display">
+          <span class="xp-number">{user?.points}</span>
+          <span class="xp-label">XP Acumulada</span>
+        </div>
+        <div class="level-badge">Nivel {user?.level}</div>
+      </section>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const rndBtn = document.getElementById('randomizeAvatar');
+    const avatarImg = document.getElementById('currentAvatar') as HTMLImageElement;
+    const avatarInput = document.getElementById('avatarInput') as HTMLInputElement;
+
+    rndBtn?.addEventListener('click', () => {
+      const newSeed = Math.random().toString(36).substring(7);
+      avatarImg.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${newSeed}`;
+      avatarInput.value = newSeed;
+    });
+  });
+</script>
+
+<style>
+  .profile-container { max-width: 1000px; margin: 0 auto; }
+  .profile-hero-mini { margin-bottom: 3rem; }
+  .profile-hero-mini h1 { font-size: 2.5rem; font-weight: 900; margin-bottom: 0.5rem; }
+  .profile-hero-mini p { color: var(--hub-muted); font-size: 1.1rem; }
+
+  .profile-grid { display: grid; grid-template-columns: 1fr 350px; gap: 2rem; }
+  .glass-card { background: var(--hub-surface); border-radius: 32px; border: 1px solid rgba(255,255,255,0.05); padding: 3rem; }
+
+  .profile-form { display: flex; flex-direction: column; gap: 3rem; }
+  .avatar-edit { display: flex; align-items: center; gap: 2rem; }
+  .avatar-edit img { width: 120px; height: 120px; border-radius: 24px; background: rgba(255,255,255,0.02); padding: 10px; }
+  .rnd-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 0.6rem 1.2rem; border-radius: 10px; cursor: pointer; font-weight: 700; }
+
+  .form-body { display: flex; flex-direction: column; gap: 1.5rem; }
+  .input-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  label { font-size: 0.85rem; font-weight: 800; color: var(--hub-muted); text-transform: uppercase; letter-spacing: 1px; }
+  input { background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); padding: 1rem; border-radius: 14px; color: white; font-weight: 600; font-family: inherit; }
+  .disabled-input { opacity: 0.5; cursor: not-allowed; }
+
+  .save-btn { background: var(--hub-accent); color: white; border: none; padding: 1.25rem; border-radius: 16px; font-weight: 800; cursor: pointer; transition: transform 0.2s; }
+  .save-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2); }
+
+  .xp-display { text-align: center; margin: 2rem 0; }
+  .xp-number { display: block; font-size: 4rem; font-weight: 950; color: var(--hub-accent); line-height: 1; }
+  .xp-label { font-size: 0.8rem; font-weight: 800; color: var(--hub-muted); text-transform: uppercase; }
+  .level-badge { text-align: center; background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 15px; font-weight: 900; color: white; border: 1px solid rgba(255,255,255,0.1); }
+</style>

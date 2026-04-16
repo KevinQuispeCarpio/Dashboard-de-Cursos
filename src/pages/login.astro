@@ -1,0 +1,82 @@
+---
+import StudentLayout from '../layouts/StudentLayout.astro';
+import { actions } from 'astro:actions';
+
+const result = Astro.getActionResult(actions.login);
+if (result?.data?.success) {
+  return Astro.redirect(result.data.redirect);
+}
+---
+
+<StudentLayout title="Iniciar Sesión | AstroLearn">
+  <div class="login-page">
+    <div class="login-card glass-card">
+      <header class="login-header">
+        <h1>Bienvenido de nuevo</h1>
+        <p>Introduce tus credenciales para continuar.</p>
+      </header>
+
+      <form action={actions.login} method="POST" class="login-form">
+        <div class="f-group">
+          <label>Correo Electrónico</label>
+          <input type="email" name="email" required placeholder="admin@admin.com" />
+        </div>
+        <div class="f-group">
+          <label>Contraseña</label>
+          <input type="password" name="password" required placeholder="••••••••" />
+        </div>
+        
+        <button type="submit" class="login-submit">Acceder</button>
+      </form>
+
+      <div class="login-footer">
+        <p>¿No tienes cuenta? <a href="#">Regístrate gratis</a></p>
+        <div class="hint">
+          <small>Protip: Usa <strong>admin@admin.com</strong> y <strong>admin123</strong> para ir al Panel Admin.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</StudentLayout>
+
+<style>
+  .login-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 70vh;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 450px;
+    padding: 4rem;
+    border-radius: 40px;
+    background: var(--hub-surface);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .login-header { text-align: center; margin-bottom: 3rem; }
+  .login-header h1 { font-size: 2rem; font-weight: 900; margin-bottom: 0.5rem; }
+  .login-header p { color: var(--hub-muted); }
+
+  .login-form { display: flex; flex-direction: column; gap: 1.5rem; }
+  .f-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  label { font-size: 0.8rem; font-weight: 800; color: var(--hub-muted); text-transform: uppercase; letter-spacing: 1px; }
+  input { 
+    background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); 
+    padding: 1.2rem; border-radius: 16px; color: white; font-weight: 600;
+  }
+
+  .login-submit {
+    margin-top: 1rem; background: white; color: black; border: none; 
+    padding: 1.2rem; border-radius: 16px; font-weight: 900; cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .login-submit:hover { transform: scale(1.02); }
+
+  .login-footer { text-align: center; margin-top: 2rem; }
+  .login-footer a { color: var(--hub-accent); text-decoration: none; font-weight: 700; }
+  
+  .hint { margin-top: 2rem; padding: 1rem; background: rgba(99, 102, 241, 0.1); border-radius: 12px; color: var(--hub-accent); }
+</style>

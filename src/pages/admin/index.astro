@@ -1,0 +1,150 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { db, Course, UserStats, Lesson, desc } from 'astro:db';
+import { actions } from 'astro:actions';
+
+const [courses, users, lessons] = await Promise.all([
+  db.select().from(Course).orderBy(desc(Course.createdAt)),
+  db.select().from(UserStats),
+  db.select().from(Lesson)
+]);
+
+const stats = [
+  { label: 'Cursos Activos', value: courses.length, icon: '📚' },
+  { label: 'Usuarios', value: users.length, icon: '👥' },
+  { label: 'Lecciones', value: lessons.length, icon: '📺' },
+  { label: 'XP Generada', value: users.reduce((acc, u) => acc + u.points, 0), icon: '✨' },
+];
+---
+
+<AdminLayout title="Panel de Control">
+  <header class="admin-header">
+    <div class="h-left">
+      <h1>Panel de Administración</h1>
+      <p>Control de contenidos y métricas del sistema.</p>
+    </div>
+    <button id="openCreateModal" class="add-main-btn">+ Crear Nuevo Curso</button>
+  </header>
+
+  <div class="stats-grid">
+    {stats.map(s => (
+      <div class="stat-card">
+        <span class="icon">{s.icon}</span>
+        <div class="info">
+          <span class="label">{s.label}</span>
+          <span class="value">{s.value}</span>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <section class="admin-section">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Curso</th>
+          <th>Instructor</th>
+          <th>Categoría</th>
+          <th>Lecciones</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {courses.map(c => (
+          <tr>
+            <td><strong>{c.title}</strong></td>
+            <td>{c.instructor}</td>
+            <td><span class="tag">{c.category}</span></td>
+            <td>{lessons.filter(l => l.courseId === c.id).length}</td>
+            <td class="actions-td">
+              <form action={actions.deleteCourse} method="POST">
+                <input type="hidden" name="id" value={c.id} />
+                <button type="submit" class="delete">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Modal de Creación -->
+  <dialog id="createCourseModal" class="admin-modal">
+    <div class="modal-inner">
+      <h2>Nuevo Curso</h2>
+      <form action={actions.createCourse} method="POST">
+        <div class="f-group">
+          <label>Título del Curso</label>
+          <input type="text" name="title" required placeholder="Ej: Mastering React 19" />
+        </div>
+        <div class="f-row">
+          <div class="f-group">
+            <label>Instructor</label>
+            <input type="text" name="instructor" required placeholder="Nombre" />
+          </div>
+          <div class="f-group">
+            <label>Categoría</label>
+            <select name="category">
+              <option value="Web Development">Web Development</option>
+              <option value="UI/UX Design">UI/UX Design</option>
+              <option value="Data Science">Data Science</option>
+              <option value="Cybersecurity">Cybersecurity</option>
+            </select>
+          </div>
+        </div>
+        <div class="f-group">
+          <label>Descripción</label>
+          <textarea name="description" rows="4" placeholder="De qué trata el curso..."></textarea>
+        </div>
+        <div class="m-footer">
+          <button type="button" id="closeModal" class="btn-sec">Cancelar</button>
+          <button type="submit" class="btn-pri">Publicar Curso</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</AdminLayout>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const modal = document.getElementById('createCourseModal') as HTMLDialogElement;
+    const openBtn = document.getElementById('openCreateModal');
+    const closeBtn = document.getElementById('closeModal');
+
+    openBtn?.addEventListener('click', () => modal.showModal());
+    closeBtn?.addEventListener('click', () => modal.close());
+  });
+</script>
+
+<style>
+  .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3rem; }
+  .admin-header h1 { font-size: 2rem; font-weight: 900; color: #0f172a; }
+  .add-main-btn { background: #6366f1; color: white; border: none; padding: 1rem 2rem; border-radius: 12px; font-weight: 800; cursor: pointer; transition: all 0.2s; }
+  .add-main-btn:hover { background: #4f46e5; transform: translateY(-2px); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 3rem; }
+  .stat-card { background: white; padding: 1.5rem; border-radius: 20px; display: flex; align-items: center; gap: 1rem; border: 1px solid #e2e8f0; }
+  .stat-card .icon { font-size: 1.5rem; background: #f1f5f9; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+  .stat-card .label { font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase; }
+  .stat-card .value { font-size: 1.5rem; font-weight: 800; }
+
+  .admin-section { background: white; border-radius: 24px; border: 1px solid #e2e8f0; overflow: hidden; }
+  .admin-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .admin-table th { padding: 1.5rem; background: #f8fafc; color: #64748b; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
+  .admin-table td { padding: 1.5rem; border-bottom: 1px solid #f1f5f9; }
+  .tag { background: #eef2ff; color: #6366f1; padding: 0.3rem 0.8rem; border-radius: 8px; font-size: 0.75rem; font-weight: 700; }
+  .delete { color: #ef4444; background: none; border: none; font-weight: 700; cursor: pointer; }
+
+  /* Modal */
+  .admin-modal { border: none; border-radius: 24px; width: 550px; padding: 0; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+  .admin-modal::backdrop { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); }
+  .modal-inner { padding: 3rem; }
+  .modal-inner h2 { margin-bottom: 2rem; font-size: 1.75rem; font-weight: 900; }
+  .f-group { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.5rem; }
+  .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  label { font-size: 0.85rem; font-weight: 700; color: #475569; }
+  input, select, textarea { padding: 0.8rem; border: 1px solid #cbd5e1; border-radius: 10px; font-family: inherit; font-weight: 500; }
+  .m-footer { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem; }
+  .btn-sec { background: #f1f5f9; border: none; padding: 0.8rem 1.5rem; border-radius: 10px; font-weight: 700; cursor: pointer; }
+  .btn-pri { background: #6366f1; color: white; border: none; padding: 0.8rem 2rem; border-radius: 10px; font-weight: 800; cursor: pointer; }
+</style>

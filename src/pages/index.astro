@@ -1,149 +1,120 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import Sidebar from '../components/Sidebar.astro';
-import Header from '../components/Header.astro';
-import StatCard from '../components/StatCard.astro';
+import StudentLayout from '../layouts/StudentLayout.astro';
 import CourseCard from '../components/CourseCard.astro';
-import { courses, userStats } from '../data/mockData';
+import { db, Course, Lesson, UserStats } from 'astro:db';
+
+const [coursesData, lessonsData, stats] = await Promise.all([
+  db.select().from(Course),
+  db.select().from(Lesson),
+  db.select().from(UserStats)
+]);
+
+const user = stats[0];
+
+const enrichedCourses = coursesData.map(c => {
+  const cl = lessonsData.filter(l => l.courseId === c.id);
+  const progress = cl.length > 0 ? Math.round((cl.filter(l => l.isCompleted).length / cl.length) * 100) : 0;
+  return { ...c, progress };
+});
+
+const featuredCourse = enrichedCourses[0];
 ---
 
-<Layout title="Dashboard | AstroLearn">
-	<Sidebar slot="sidebar" />
-	<Header slot="header" />
+<StudentLayout title="Explorar | AstroLearn">
+  <!-- Hero Section: El curso actual/destacado -->
+  <section class="hub-hero" style={`background-image: linear-gradient(to right, #050505 30%, transparent 100%), url('https://images.unsplash.com/photo-1633356122544-f134324a6cee?q=80&w=2070&auto=format&fit=crop')`}>
+    <div class="hero-content">
+      <span class="status-pill">CONTINUAR APRENDIENDO</span>
+      <h1>{featuredCourse?.title}</h1>
+      <p>{featuredCourse?.description}</p>
+      <div class="hero-actions">
+        <a href={`/course/${featuredCourse?.id}`} class="play-btn">Comenzar ahora</a>
+        <div class="hero-progress">
+          <span>Tu progreso: {featuredCourse?.progress}%</span>
+          <div class="h-bar"><div class="h-fill" style={`width: ${featuredCourse?.progress}%`}></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-	<div class="dashboard-overview">
-		<header class="page-header">
-			<div class="welcome">
-				<h1>¡Hola de nuevo, Kevin! 👋</h1>
-				<p>Es un gran día para aprender algo nuevo.</p>
-			</div>
-			<button class="upgrade-btn">Ver Plan Pro</button>
-		</header>
+  <!-- Secciones por Categoría -->
+  <section class="hub-section">
+    <div class="section-header">
+      <h2>Nuevos Lanzamientos</h2>
+      <a href="#" class="view-all">Ver todo</a>
+    </div>
+    <div class="course-shelf">
+      {enrichedCourses.map(course => (
+        <div class="shelf-item">
+          <CourseCard course={course} />
+        </div>
+      ))}
+    </div>
+  </section>
 
-		<div class="stats-grid">
-			<StatCard 
-				label="Cursos completados" 
-				value={userStats.completedCourses} 
-				icon="🎓" 
-				trend="+2 este mes"
-			/>
-			<StatCard 
-				label="Horas de estudio" 
-				value={userStats.studyHours} 
-				icon="⏱️" 
-				trend="+12h esta semana"
-			/>
-			<StatCard 
-				label="Puntos Astro" 
-				value={userStats.points} 
-				icon="✨" 
-			/>
-			<StatCard 
-				label="Nivel actual" 
-				value={userStats.rank} 
-				icon="🚀" 
-			/>
-		</div>
-
-		<section class="courses-section">
-			<div class="section-header">
-				<h2>Mis Cursos Activos</h2>
-				<a href="#" class="view-all">Ver todos</a>
-			</div>
-			
-			<div class="courses-grid">
-				{courses.map(course => (
-					<CourseCard course={course} />
-				))}
-			</div>
-		</section>
-	</div>
-</Layout>
+  <section class="hub-section">
+    <div class="section-header">
+      <h2>Rutas de Desarrollo</h2>
+    </div>
+    <div class="category-grid">
+      <div class="cat-card web"><h3>Frontend Master</h3></div>
+      <div class="cat-card design"><h3>UI/UX Pro</h3></div>
+      <div class="cat-card db"><h3>Database Expert</h3></div>
+    </div>
+  </section>
+</StudentLayout>
 
 <style>
-	.dashboard-overview {
-		display: flex;
-		flex-direction: column;
-		gap: 2.5rem;
-	}
+  .hub-hero {
+    height: 500px;
+    border-radius: 32px;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    align-items: center;
+    padding: 4rem;
+    margin-bottom: 4rem;
+    position: relative;
+    overflow: hidden;
+  }
 
-	.page-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-	}
+  .status-pill { 
+    background: var(--hub-accent); color: white; padding: 0.4rem 1rem; border-radius: 20px; 
+    font-size: 0.75rem; font-weight: 800; letter-spacing: 1px;
+  }
 
-	.welcome h1 {
-		font-size: 1.875rem;
-		font-weight: 700;
-		color: var(--text-main);
-		margin-bottom: 0.25rem;
-	}
+  .hero-content { max-width: 600px; z-index: 2; }
+  .hero-content h1 { font-size: 3.5rem; font-weight: 900; margin: 1rem 0; line-height: 1.1; }
+  .hero-content p { color: var(--hub-muted); font-size: 1.1rem; line-height: 1.6; margin-bottom: 2rem; }
 
-	.welcome p {
-		color: var(--text-muted);
-		font-size: 1.05rem;
-	}
+  .hero-actions { display: flex; align-items: center; gap: 3rem; }
+  .play-btn { 
+    background: white; color: black; padding: 1.2rem 2.5rem; border-radius: 16px; 
+    text-decoration: none; font-weight: 800; transition: transform 0.2s;
+  }
+  .play-btn:hover { transform: scale(1.05); }
 
-	.upgrade-btn {
-		padding: 0.75rem 1.5rem;
-		background: var(--primary);
-		color: white;
-		border: none;
-		border-radius: var(--radius-md);
-		font-weight: 600;
-		cursor: pointer;
-		transition: background 0.2s;
-	}
+  .hero-progress { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
+  .hero-progress span { font-size: 0.85rem; font-weight: 700; color: white; }
+  .h-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
+  .h-fill { height: 100%; background: var(--hub-accent); }
 
-	.upgrade-btn:hover {
-		background: var(--primary-dark);
-	}
+  .hub-section { margin-bottom: 4rem; }
+  .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; }
+  .section-header h2 { font-size: 1.75rem; font-weight: 800; }
+  .view-all { color: var(--hub-accent); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
 
-	.stats-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-		gap: 1.5rem;
-	}
+  .course-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 2rem; }
 
-	.courses-section {
-		display: flex;
-		flex-direction: column;
-		gap: 1.5rem;
-	}
+  .category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+  .cat-card { 
+    height: 180px; border-radius: 24px; padding: 2rem; display: flex; align-items: flex-end;
+    background: var(--hub-surface); cursor: pointer; transition: all 0.3s; border: 1px solid rgba(255,255,255,0.05);
+  }
+  .cat-card:hover { transform: translateY(-5px); border-color: var(--hub-accent); }
+  .cat-card h3 { font-size: 1.5rem; font-weight: 800; }
 
-	.section-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-	}
-
-	.section-header h2 {
-		font-size: 1.25rem;
-		font-weight: 700;
-	}
-
-	.view-all {
-		color: var(--primary);
-		font-weight: 600;
-		font-size: 0.9375rem;
-	}
-
-	.courses-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-		gap: 2rem;
-	}
-
-	@media (max-width: 640px) {
-		.page-header {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 1rem;
-		}
-		
-		.upgrade-btn {
-			width: 100%;
-		}
-	}
+  .web { background: linear-gradient(45deg, #1e293b, #3b82f6); }
+  .design { background: linear-gradient(45deg, #1e293b, #f43f5e); }
+  .db { background: linear-gradient(45deg, #1e293b, #10b981); }
 </style>

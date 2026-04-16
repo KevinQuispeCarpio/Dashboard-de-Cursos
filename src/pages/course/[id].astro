@@ -1,0 +1,126 @@
+---
+import StudentLayout from '../../layouts/StudentLayout.astro';
+import { db, Course, Lesson, eq, asc } from 'astro:db';
+import { actions } from 'astro:actions';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+if (!id) return Astro.redirect('/');
+
+const [courses, lessons] = await Promise.all([
+  db.select().from(Course).where(eq(Course.id, id)),
+  db.select().from(Lesson).where(eq(Lesson.courseId, id)).orderBy(asc(Lesson.order))
+]);
+
+const course = courses[0];
+if (!course) return Astro.redirect('/');
+
+const currentLesson = lessons.find(l => !l.isCompleted) || lessons[0];
+---
+
+<StudentLayout title={course.title}>
+  <div class="learning-experience">
+    <div class="video-main-wrapper">
+      <div class="video-canvas">
+        <div class="video-placeholder">
+          <span class="play-hint">REPRODUCIENDO: {currentLesson.title}</span>
+        </div>
+      </div>
+      <div class="video-details">
+        <div class="vd-left">
+          <h1>{currentLesson.title}</h1>
+          <p>{course.title} • Módulo {currentLesson.order}</p>
+        </div>
+        <div class="vd-right">
+          <form action={actions.toggleLesson} method="POST">
+            <input type="hidden" name="id" value={currentLesson.id} />
+            <input type="hidden" name="isCompleted" value={String(currentLesson.isCompleted)} />
+            <button type="submit" class={`complete-action ${currentLesson.isCompleted ? 'is-done' : ''}`}>
+              {currentLesson.isCompleted ? '✓ Completada' : 'Marcar como completada'}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <aside class="lesson-sidebar">
+      <div class="sidebar-head">
+        <h3>Contenido del curso</h3>
+        <span>{lessons.filter(l => l.isCompleted).length} / {lessons.length}</span>
+      </div>
+      <div class="sidebar-list">
+        {lessons.map(l => (
+          <div class={`sidebar-item ${l.id === currentLesson.id ? 'current' : ''} ${l.isCompleted ? 'done' : ''}`}>
+            <span class="s-num">{l.order}</span>
+            <div class="s-info">
+              <p>{l.title}</p>
+              <span>{l.duration} min</span>
+            </div>
+            {l.isCompleted && <span class="s-check">✓</span>}
+          </div>
+        ))}
+      </div>
+    </aside>
+  </div>
+</StudentLayout>
+
+<style>
+  .learning-experience {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 3rem;
+    padding-top: 1rem;
+  }
+
+  .video-canvas {
+    aspect-ratio: 16/9;
+    background: black;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+    margin-bottom: 2rem;
+  }
+
+  .video-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+  }
+
+  .play-hint { font-size: 0.8rem; font-weight: 800; color: var(--hub-muted); letter-spacing: 2px; }
+
+  .video-details { display: flex; justify-content: space-between; align-items: flex-start; }
+  .video-details h1 { font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; }
+  .video-details p { color: var(--hub-muted); font-weight: 600; }
+
+  .complete-action {
+    background: var(--hub-accent); color: white; border: none; padding: 1rem 2rem; border-radius: 14px;
+    font-weight: 800; cursor: pointer; transition: all 0.2s;
+  }
+  .complete-action.is-done { background: #22c55e; }
+  .complete-action:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2); }
+
+  .lesson-sidebar { background: var(--hub-surface); border-radius: 24px; padding: 2rem; border: 1px solid rgba(255,255,255,0.05); height: fit-content; }
+  .sidebar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+  .sidebar-head h3 { font-size: 1.1rem; font-weight: 800; }
+  .sidebar-head span { font-size: 0.85rem; font-weight: 700; color: var(--hub-muted); }
+
+  .sidebar-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .sidebar-item { 
+    display: flex; align-items: center; gap: 1rem; padding: 1.25rem; border-radius: 16px; 
+    cursor: pointer; transition: background 0.2s;
+  }
+  .sidebar-item:hover { background: rgba(255,255,255,0.03); }
+  .sidebar-item.current { background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); }
+  .sidebar-item.done { opacity: 0.6; }
+
+  .s-num { font-size: 1.2rem; font-weight: 900; opacity: 0.2; width: 30px; }
+  .s-info p { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.2rem; }
+  .s-info span { font-size: 0.75rem; color: var(--hub-muted); font-weight: 600; }
+  .s-check { color: #22c55e; font-weight: 900; margin-left: auto; }
+
+  @media (max-width: 1200px) {
+    .learning-experience { grid-template-columns: 1fr; }
+  }
+</style>

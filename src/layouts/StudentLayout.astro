@@ -1,0 +1,156 @@
+---
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+
+interface Props {
+	title?: string;
+}
+
+const { title = "AstroLearn Hub" } = Astro.props;
+
+// Leer el rol desde la cookie
+const userRole = Astro.cookies.get('user_role')?.value;
+const isLoggedIn = !!userRole;
+const isAdmin = userRole === 'admin';
+---
+
+<!doctype html>
+<html lang="es" data-theme="dark">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>{title}</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+		<ClientRouter />
+	</head>
+	<body class="student-body">
+		<nav class="hub-nav">
+			<div class="nav-left">
+				<a href="/" class="brand">Astro<span>Learn</span></a>
+				<div class="nav-links">
+					<a href="/">Explorar</a>
+					<a href="/my-learning">Mi Aprendizaje</a>
+					<a href="/skills">Habilidades</a>
+				</div>
+			</div>
+			<div class="nav-right">
+				<button id="themeToggle" class="theme-switch">☀️</button>
+				
+				{isLoggedIn ? (
+					<div class="user-area">
+						{isAdmin && <a href="/admin" class="admin-badge-btn">🛠️ Panel Admin</a>}
+						<a href="/profile" class="user-trigger">
+							<img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${isAdmin ? 'Admin' : 'Kevin'}`} alt="Profile" />
+						</a>
+					</div>
+				) : (
+					<a href="/login" class="login-btn-header">Iniciar Sesión</a>
+				)}
+			</div>
+		</nav>
+
+		<main class="hub-content">
+			<slot />
+		</main>
+
+		<style is:global>
+			:root {
+				--hub-bg: #050505;
+				--hub-surface: #111111;
+				--hub-accent: #6366f1;
+				--hub-text: #ffffff;
+				--hub-muted: #888888;
+			}
+
+			[data-theme="light"] {
+				--hub-bg: #f8f9fa;
+				--hub-surface: #ffffff;
+				--hub-text: #1a1a1a;
+				--hub-muted: #666666;
+			}
+
+			body.student-body {
+				background-color: var(--hub-bg);
+				color: var(--hub-text);
+				font-family: 'Plus Jakarta Sans', sans-serif;
+				margin: 0;
+			}
+
+			.hub-nav {
+				height: 80px;
+				padding: 0 4rem;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				position: sticky;
+				top: 0;
+				z-index: 1000;
+				background: rgba(5, 5, 5, 0.8);
+				backdrop-filter: blur(20px);
+				border-bottom: 1px solid rgba(255,255,255,0.05);
+			}
+
+			[data-theme="light"] .hub-nav {
+				background: rgba(248, 249, 250, 0.8);
+				border-bottom: 1px solid rgba(0,0,0,0.05);
+			}
+
+			.brand { font-size: 1.5rem; font-weight: 800; text-decoration: none; color: var(--hub-text); }
+			.brand span { color: var(--hub-accent); }
+
+			.nav-left { display: flex; align-items: center; gap: 4rem; }
+			.nav-links { display: flex; gap: 2rem; }
+			.nav-links a { 
+				text-decoration: none; color: var(--hub-muted); font-weight: 600; font-size: 0.95rem; transition: color 0.2s;
+			}
+			.nav-links a:hover, .nav-links a.active { color: var(--hub-text); }
+
+			.nav-right { display: flex; align-items: center; gap: 2rem; }
+			.user-area { display: flex; align-items: center; gap: 1.5rem; }
+
+			.admin-badge-btn {
+				background: rgba(99, 102, 241, 0.1); color: var(--hub-accent); text-decoration: none; padding: 0.5rem 1rem; border-radius: 10px; font-weight: 700; font-size: 0.85rem; border: 1px solid rgba(99, 102, 241, 0.2);
+			}
+
+			.login-btn-header {
+				background: white; color: black; text-decoration: none; padding: 0.6rem 1.5rem; border-radius: 12px; font-weight: 800; font-size: 0.9rem;
+			}
+
+			.theme-switch { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--hub-text); }
+			.user-trigger img { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--hub-surface); display: block; }
+
+			.hub-content { padding: 2rem 4rem; max-width: 1600px; margin: 0 auto; }
+		</style>
+
+		<script>
+			document.addEventListener('astro:page-load', () => {
+				const btn = document.getElementById('themeToggle');
+				const html = document.documentElement;
+				
+				const currentPath = window.location.pathname;
+				const navLinks = document.querySelectorAll('.nav-links a');
+				navLinks.forEach(link => {
+					if (link.getAttribute('href') === currentPath) {
+						link.classList.add('active');
+					} else {
+						link.classList.remove('active');
+					}
+				});
+
+				btn?.addEventListener('click', () => {
+					const isDark = html.getAttribute('data-theme') === 'dark';
+					const newTheme = isDark ? 'light' : 'dark';
+					html.setAttribute('data-theme', newTheme);
+					btn.textContent = isDark ? '🌙' : '☀️';
+					localStorage.setItem('theme', newTheme);
+				});
+
+				const saved = localStorage.getItem('theme') || 'dark';
+				html.setAttribute('data-theme', saved);
+				if (btn) btn.textContent = saved === 'dark' ? '☀️' : '🌙';
+			});
+		</script>
+	</body>
+</html>
