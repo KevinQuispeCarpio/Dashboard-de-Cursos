@@ -1,15 +1,13 @@
 ---
 import StudentLayout from '../layouts/StudentLayout.astro';
 import CourseCard from '../components/CourseCard.astro';
-import { db, Course, Lesson, UserStats } from 'astro:db';
+import SidebarQuests from '../components/SidebarQuests.astro';
+import { db, Course, Lesson } from 'astro:db';
 
-const [coursesData, lessonsData, stats] = await Promise.all([
+const [coursesData, lessonsData] = await Promise.all([
   db.select().from(Course),
-  db.select().from(Lesson),
-  db.select().from(UserStats)
+  db.select().from(Lesson)
 ]);
-
-const user = stats[0];
 
 const enrichedCourses = coursesData.map(c => {
   const cl = lessonsData.filter(l => l.courseId === c.id);
@@ -21,62 +19,135 @@ const featuredCourse = enrichedCourses[0];
 ---
 
 <StudentLayout title="Explorar | AstroLearn">
-  <!-- Hero Section: El curso actual/destacado -->
-  <section class="hub-hero" style={`background-image: linear-gradient(to right, #050505 30%, transparent 100%), url('https://images.unsplash.com/photo-1633356122544-f134324a6cee?q=80&w=2070&auto=format&fit=crop')`}>
-    <div class="hero-content">
-      <span class="status-pill">CONTINUAR APRENDIENDO</span>
-      <h1>{featuredCourse?.title}</h1>
-      <p>{featuredCourse?.description}</p>
-      <div class="hero-actions">
-        <a href={`/course/${featuredCourse?.id}`} class="play-btn">Comenzar ahora</a>
-        <div class="hero-progress">
-          <span>Tu progreso: {featuredCourse?.progress}%</span>
-          <div class="h-bar"><div class="h-fill" style={`width: ${featuredCourse?.progress}%`}></div></div>
+  <div class="hub-grid">
+    <div class="main-hub-area">
+      <!-- Hero Section -->
+      <section class="hub-hero" style={`background-image: linear-gradient(to right, #050505 30%, transparent 100%), url('https://images.unsplash.com/photo-1633356122544-f134324a6cee?q=80&w=2070&auto=format&fit=crop')`}>
+        <div class="hero-content">
+          <span class="status-pill">CONTINUAR APRENDIENDO</span>
+          <h1>{featuredCourse?.title}</h1>
+          <p>{featuredCourse?.description}</p>
+          <div class="hero-actions">
+            <a href={`/course/${featuredCourse?.id}`} class="play-btn">Comenzar ahora</a>
+            <div class="hero-progress">
+              <span>Tu progreso: {featuredCourse?.progress}%</span>
+              <div class="h-bar"><div class="h-fill" style={`width: ${featuredCourse?.progress}%`}></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Buscador y Filtros -->
+      <div class="search-filter-bar">
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="courseSearch" placeholder="¿Qué quieres aprender hoy?" />
+        </div>
+        <div class="filter-tags">
+          <button class="filter-tag active" data-category="all">Todos</button>
+          <button class="filter-tag" data-category="Web Development">Web Dev</button>
+          <button class="filter-tag" data-category="UI/UX Design">Diseño</button>
+          <button class="filter-tag" data-category="Data Science">Data</button>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- Secciones por Categoría -->
-  <section class="hub-section">
-    <div class="section-header">
-      <h2>Nuevos Lanzamientos</h2>
-      <a href="#" class="view-all">Ver todo</a>
-    </div>
-    <div class="course-shelf">
-      {enrichedCourses.map(course => (
-        <div class="shelf-item">
-          <CourseCard course={course} />
+      <!-- Secciones por Categoría -->
+      <section class="hub-section">
+        <div class="section-header">
+          <h2 id="shelfTitle">Nuevos Lanzamientos</h2>
+          <span class="results-count" id="resultsCount">{enrichedCourses.length} cursos</span>
         </div>
-      ))}
-    </div>
-  </section>
+        <div class="course-shelf" id="courseShelf">
+          {enrichedCourses.map(course => (
+            <div class="shelf-item course-card-wrapper" data-category={course.category} data-title={course.title.toLowerCase()}>
+              <CourseCard course={course} />
+            </div>
+          ))}
+        </div>
+      </section>
 
-  <section class="hub-section">
-    <div class="section-header">
-      <h2>Rutas de Desarrollo</h2>
+      <section class="hub-section">
+        <div class="section-header">
+          <h2>Rutas de Desarrollo</h2>
+        </div>
+        <div class="category-grid">
+          <div class="cat-card web"><h3>Frontend Master</h3></div>
+          <div class="cat-card design"><h3>UI/UX Pro</h3></div>
+          <div class="cat-card db"><h3>Database Expert</h3></div>
+        </div>
+      </section>
     </div>
-    <div class="category-grid">
-      <div class="cat-card web"><h3>Frontend Master</h3></div>
-      <div class="cat-card design"><h3>UI/UX Pro</h3></div>
-      <div class="cat-card db"><h3>Database Expert</h3></div>
-    </div>
-  </section>
+
+    <aside class="side-hub-area">
+      <SidebarQuests />
+    </aside>
+  </div>
 </StudentLayout>
 
 <style>
+  .hub-grid {
+    display: grid;
+    grid-template-columns: 1fr 350px;
+    gap: 4rem;
+  }
+
+  @media (max-width: 1200px) {
+    .hub-grid { grid-template-columns: 1fr; }
+    .side-hub-area { display: none; }
+  }
+
   .hub-hero {
-    height: 500px;
+    height: 400px;
     border-radius: 32px;
     background-size: cover;
     background-position: center;
     display: flex;
     align-items: center;
-    padding: 4rem;
-    margin-bottom: 4rem;
+    padding: 3rem;
+    margin-bottom: 3rem;
     position: relative;
     overflow: hidden;
+    border: 1px solid var(--hub-border);
   }
+
+  .search-filter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3rem;
+    gap: 2rem;
+  }
+
+  .search-input-wrapper {
+    flex: 1;
+    position: relative;
+    background: var(--hub-surface);
+    border: 1px solid var(--hub-border);
+    border-radius: 18px;
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: border-color 0.3s;
+  }
+  .search-input-wrapper:focus-within { border-color: var(--hub-accent); }
+  .search-input-wrapper input {
+    background: none; border: none; color: white; padding: 1.2rem 0; font-size: 1rem; font-weight: 600; width: 100%; outline: none;
+  }
+  .search-input-wrapper input::placeholder { color: var(--hub-muted); }
+
+  .filter-tags { display: flex; gap: 0.8rem; }
+  .filter-tag {
+    background: var(--hub-surface); color: var(--hub-muted); border: 1px solid var(--hub-border);
+    padding: 0.8rem 1.5rem; border-radius: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+  .filter-tag:hover { color: white; border-color: rgba(255,255,255,0.2); }
+  .filter-tag.active { background: var(--hub-accent); color: white; border-color: var(--hub-accent); }
+
+  .results-count { font-size: 0.9rem; color: var(--hub-muted); font-weight: 700; }
+  .shelf-item { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+  .shelf-item.hidden { display: none; opacity: 0; transform: scale(0.9); }
 
   .status-pill { 
     background: var(--hub-accent); color: white; padding: 0.4rem 1rem; border-radius: 20px; 
@@ -102,7 +173,6 @@ const featuredCourse = enrichedCourses[0];
   .hub-section { margin-bottom: 4rem; }
   .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; }
   .section-header h2 { font-size: 1.75rem; font-weight: 800; }
-  .view-all { color: var(--hub-accent); text-decoration: none; font-weight: 700; font-size: 0.9rem; }
 
   .course-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 2rem; }
 
@@ -118,3 +188,49 @@ const featuredCourse = enrichedCourses[0];
   .design { background: linear-gradient(45deg, #1e293b, #f43f5e); }
   .db { background: linear-gradient(45deg, #1e293b, #10b981); }
 </style>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const searchInput = document.getElementById('courseSearch') as HTMLInputElement;
+    const filterButtons = document.querySelectorAll('.filter-tag');
+    const courseCards = document.querySelectorAll('.course-card-wrapper');
+    const resultsCount = document.getElementById('resultsCount');
+
+    let currentCategory = 'all';
+    let currentSearch = '';
+
+    const filterCourses = () => {
+      let visibleCount = 0;
+      courseCards.forEach(card => {
+        const category = card.getAttribute('data-category');
+        const title = card.getAttribute('data-title');
+
+        const matchesCategory = currentCategory === 'all' || category === currentCategory;
+        const matchesSearch = title?.includes(currentSearch);
+
+        if (matchesCategory && matchesSearch) {
+          card.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      if (resultsCount) resultsCount.textContent = `${visibleCount} cursos encontrados`;
+    };
+
+    searchInput?.addEventListener('input', (e) => {
+      currentSearch = (e.target as HTMLInputElement).value.toLowerCase();
+      filterCourses();
+    });
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCategory = btn.getAttribute('data-category') || 'all';
+        filterCourses();
+      });
+    });
+  });
+</script>

@@ -3,7 +3,7 @@ interface Props { course: any; }
 const { course } = Astro.props;
 ---
 
-<div class="hub-card">
+<div class="hub-card animate-fade">
   <div class="thumbnail" style={`background: ${course.image}`}>
     <div class="overlay">
       <a href={`/course/${course.id}`} class="play-icon-hub">▶</a>
@@ -27,14 +27,24 @@ const { course } = Astro.props;
   .hub-card {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
+    background: var(--hub-surface);
+    padding: 1rem;
+    border-radius: 28px;
+    border: 1px solid var(--hub-border);
+  }
+
+  .hub-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--hub-accent);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
   }
 
   .thumbnail {
-    height: 200px;
+    height: 180px;
     border-radius: 20px;
     position: relative;
     overflow: hidden;
-    margin-bottom: 1rem;
+    margin-bottom: 1.2rem;
     background-size: cover;
   }
 
@@ -48,28 +58,29 @@ const { course } = Astro.props;
   .hub-card:hover .overlay { background: rgba(0,0,0,0.4); }
 
   .play-icon-hub {
-    width: 50px; height: 50px; background: white; color: black;
+    width: 54px; height: 54px; background: white; color: black;
     border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    font-size: 1.2rem; text-decoration: none; transform: scale(0);
+    font-size: 1.4rem; text-decoration: none; transform: scale(0);
     transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
   }
 
   .hub-card:hover .play-icon-hub { transform: scale(1); }
 
   .hub-tag {
-    position: absolute; bottom: 1rem; right: 1rem;
-    background: rgba(0,0,0,0.6); backdrop-filter: blur(10px);
-    color: white; padding: 0.25rem 0.75rem; border-radius: 8px;
-    font-size: 0.7rem; font-weight: 800;
+    position: absolute; top: 1rem; left: 1rem;
+    background: rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+    color: white; padding: 0.3rem 0.8rem; border-radius: 10px;
+    font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+    border: 1px solid rgba(255,255,255,0.1);
   }
 
-  .hub-info h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .hub-info { padding: 0 0.5rem 0.5rem 0.5rem; }
+  .hub-info h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 0.4rem; color: var(--hub-text); line-height: 1.3; }
   .hub-info p { font-size: 0.85rem; color: var(--hub-muted); font-weight: 600; }
 
-  .card-progress { margin-top: 1rem; display: flex; align-items: center; gap: 1rem; }
-  .cp-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 10px; }
-  .cp-fill { height: 100%; background: var(--hub-accent); border-radius: 10px; }
-  .card-progress span { font-size: 0.75rem; font-weight: 800; }
-
-  [data-theme="light"] .cp-bar { background: rgba(0,0,0,0.05); }
+  .card-progress { margin-top: 1.2rem; display: flex; align-items: center; gap: 1rem; }
+  .cp-bar { flex: 1; height: 6px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; }
+  .cp-fill { height: 100%; background: var(--hub-accent); border-radius: 10px; box-shadow: 0 0 10px var(--hub-accent); }
+  .card-progress span { font-size: 0.75rem; font-weight: 800; color: var(--hub-text); }
 </style>
