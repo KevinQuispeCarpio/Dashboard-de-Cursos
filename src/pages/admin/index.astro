@@ -55,12 +55,27 @@ const stats = [
             <td><strong>{c.title}</strong></td>
             <td>{c.instructor}</td>
             <td><span class="tag">{c.category}</span></td>
-            <td>{lessons.filter(l => l.courseId === c.id).length}</td>
+            <td>
+              <div class="l-count">
+                <span>{lessons.filter(l => l.courseId === c.id).length}</span>
+                <a href={`/admin/lessons/${c.id}`} class="manage-btn">Gestionar</a>
+              </div>
+            </td>
             <td class="actions-td">
-              <form action={actions.deleteCourse} method="POST">
-                <input type="hidden" name="id" value={c.id} />
-                <button type="submit" class="delete">Eliminar</button>
-              </form>
+              <div class="table-actions">
+                <button class="edit-btn" 
+                  data-id={c.id} 
+                  data-title={c.title} 
+                  data-instructor={c.instructor} 
+                  data-category={c.category} 
+                  data-description={c.description}>
+                  Editar
+                </button>
+                <form action={actions.deleteCourse} method="POST" onsubmit="return confirm('¿Estás seguro de eliminar este curso?')">
+                  <input type="hidden" name="id" value={c.id} />
+                  <button type="submit" class="delete">Eliminar</button>
+                </form>
+              </div>
             </td>
           </tr>
         ))}
@@ -103,16 +118,78 @@ const stats = [
       </form>
     </div>
   </dialog>
+
+  <!-- Modal de Edición -->
+  <dialog id="editCourseModal" class="admin-modal">
+    <div class="modal-inner">
+      <h2>Editar Curso</h2>
+      <form action={actions.updateCourse} method="POST">
+        <input type="hidden" name="id" id="edit-id" />
+        <div class="f-group">
+          <label>Título del Curso</label>
+          <input type="text" name="title" id="edit-title" required />
+        </div>
+        <div class="f-row">
+          <div class="f-group">
+            <label>Instructor</label>
+            <input type="text" name="instructor" id="edit-instructor" required />
+          </div>
+          <div class="f-group">
+            <label>Categoría</label>
+            <select name="category" id="edit-category">
+              <option value="Web Development">Web Development</option>
+              <option value="UI/UX Design">UI/UX Design</option>
+              <option value="Data Science">Data Science</option>
+              <option value="Cybersecurity">Cybersecurity</option>
+            </select>
+          </div>
+        </div>
+        <div class="f-group">
+          <label>Descripción</label>
+          <textarea name="description" id="edit-description" rows="4"></textarea>
+        </div>
+        <div class="m-footer">
+          <button type="button" id="closeEditModal" class="btn-sec">Cancelar</button>
+          <button type="submit" class="btn-pri">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
 </AdminLayout>
 
 <script>
   document.addEventListener('astro:page-load', () => {
-    const modal = document.getElementById('createCourseModal') as HTMLDialogElement;
-    const openBtn = document.getElementById('openCreateModal');
-    const closeBtn = document.getElementById('closeModal');
+    // Modal Creación
+    const createModal = document.getElementById('createCourseModal') as HTMLDialogElement;
+    const openCreateBtn = document.getElementById('openCreateModal');
+    const closeCreateBtn = document.getElementById('closeModal');
+    openCreateBtn?.addEventListener('click', () => createModal.showModal());
+    closeCreateBtn?.addEventListener('click', () => createModal.close());
 
-    openBtn?.addEventListener('click', () => modal.showModal());
-    closeBtn?.addEventListener('click', () => modal.close());
+    // Modal Edición
+    const editModal = document.getElementById('editCourseModal') as HTMLDialogElement;
+    const closeEditBtn = document.getElementById('closeEditModal');
+    const editButtons = document.querySelectorAll('.edit-btn');
+
+    editButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const title = btn.getAttribute('data-title');
+        const instructor = btn.getAttribute('data-instructor');
+        const category = btn.getAttribute('data-category');
+        const description = btn.getAttribute('data-description');
+
+        (document.getElementById('edit-id') as HTMLInputElement).value = id || '';
+        (document.getElementById('edit-title') as HTMLInputElement).value = title || '';
+        (document.getElementById('edit-instructor') as HTMLInputElement).value = instructor || '';
+        (document.getElementById('edit-category') as HTMLSelectElement).value = category || '';
+        (document.getElementById('edit-description') as HTMLTextAreaElement).value = description || '';
+
+        editModal.showModal();
+      });
+    });
+
+    closeEditBtn?.addEventListener('click', () => editModal.close());
   });
 </script>
 
@@ -133,6 +210,13 @@ const stats = [
   .admin-table th { padding: 1.5rem; background: #f8fafc; color: #64748b; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
   .admin-table td { padding: 1.5rem; border-bottom: 1px solid #f1f5f9; }
   .tag { background: #eef2ff; color: #6366f1; padding: 0.3rem 0.8rem; border-radius: 8px; font-size: 0.75rem; font-weight: 700; }
+  
+  .l-count { display: flex; align-items: center; gap: 1rem; }
+  .manage-btn { color: #6366f1; text-decoration: none; font-weight: 700; font-size: 0.85rem; background: #f5f3ff; padding: 0.4rem 0.8rem; border-radius: 8px; }
+  .manage-btn:hover { background: #ede9fe; }
+
+  .table-actions { display: flex; gap: 1rem; }
+  .edit-btn { background: none; border: none; color: #6366f1; font-weight: 700; cursor: pointer; }
   .delete { color: #ef4444; background: none; border: none; font-weight: 700; cursor: pointer; }
 
   /* Modal */

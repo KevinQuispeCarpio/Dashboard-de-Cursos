@@ -1,0 +1,109 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { db, Course, Lesson, eq, asc } from 'astro:db';
+import { actions } from 'astro:actions';
+
+const { courseId } = Astro.params;
+
+if (!courseId) return Astro.redirect('/admin');
+
+const course = await db.select().from(Course).where(eq(Course.id, courseId)).then(res => res[0]);
+if (!course) return Astro.redirect('/admin');
+
+const lessons = await db.select().from(Lesson).where(eq(Lesson.courseId, courseId)).orderBy(asc(Lesson.order));
+---
+
+<AdminLayout title={`Lecciones: ${course.title}`}>
+  <header class="admin-header">
+    <div class="h-left">
+      <a href="/admin" class="back-link">← Volver al Dashboard</a>
+      <h1>Gestionar Lecciones</h1>
+      <p>Curso: <strong>{course.title}</strong></p>
+    </div>
+    <button id="openAddLesson" class="add-main-btn">+ Añadir Lección</button>
+  </header>
+
+  <section class="admin-section">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Orden</th>
+          <th>Título</th>
+          <th>Duración</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lessons.map(l => (
+          <tr>
+            <td>{l.order}</td>
+            <td><strong>{l.title}</strong></td>
+            <td>{l.duration} min</td>
+            <td>{l.isCompleted ? '✅ Completada' : '⏳ Pendiente'}</td>
+            <td>
+               <button class="delete-lesson" data-id={l.id}>Eliminar</button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Modal Añadir Lección -->
+  <dialog id="addLessonModal" class="admin-modal">
+    <div class="modal-inner">
+      <h2>Nueva Lección</h2>
+      <form action={actions.addLesson} method="POST">
+        <input type="hidden" name="courseId" value={courseId} />
+        <div class="f-group">
+          <label>Título de la Lección</label>
+          <input type="text" name="title" required placeholder="Ej: Introducción a Props" />
+        </div>
+        <div class="f-group">
+          <label>Duración (minutos)</label>
+          <input type="number" name="duration" required placeholder="15" />
+        </div>
+        <div class="m-footer">
+          <button type="button" id="closeLessonModal" class="btn-sec">Cancelar</button>
+          <button type="submit" class="btn-pri">Guardar Lección</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</AdminLayout>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const modal = document.getElementById('addLessonModal') as HTMLDialogElement;
+    const openBtn = document.getElementById('openAddLesson');
+    const closeBtn = document.getElementById('closeLessonModal');
+
+    openBtn?.addEventListener('click', () => modal.showModal());
+    closeBtn?.addEventListener('click', () => modal.close());
+  });
+</script>
+
+<style>
+  .back-link { display: inline-block; margin-bottom: 1rem; color: #6366f1; text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+  .admin-header { margin-bottom: 2rem; }
+  .admin-header h1 { font-size: 2rem; font-weight: 900; }
+  .add-main-btn { background: #6366f1; color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 12px; font-weight: 800; cursor: pointer; }
+  
+  .admin-section { background: white; border-radius: 24px; border: 1px solid #e2e8f0; overflow: hidden; margin-top: 2rem; }
+  .admin-table { width: 100%; border-collapse: collapse; }
+  .admin-table th { padding: 1.2rem; background: #f8fafc; text-align: left; font-size: 0.8rem; color: #64748b; }
+  .admin-table td { padding: 1.2rem; border-bottom: 1px solid #f1f5f9; }
+
+  .delete-lesson { background: none; border: none; color: #ef4444; font-weight: 700; cursor: pointer; }
+
+  /* Modal */
+  .admin-modal { border: none; border-radius: 24px; width: 450px; padding: 0; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+  .admin-modal::backdrop { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); }
+  .modal-inner { padding: 2.5rem; }
+  .f-group { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.5rem; }
+  input { padding: 0.8rem; border: 1px solid #cbd5e1; border-radius: 10px; }
+  .m-footer { display: flex; justify-content: flex-end; gap: 1rem; }
+  .btn-sec { background: #f1f5f9; border: none; padding: 0.8rem 1.5rem; border-radius: 10px; font-weight: 700; cursor: pointer; }
+  .btn-pri { background: #6366f1; color: white; border: none; padding: 0.8rem 2rem; border-radius: 10px; font-weight: 800; cursor: pointer; }
+</style>
