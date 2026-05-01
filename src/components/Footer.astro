@@ -1,0 +1,97 @@
+---
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="hub-footer">
+  <div class="footer-content">
+    <div class="footer-brand">
+      <a href="/" class="brand">Astro<span>Learn</span></a>
+      <p>La plataforma de aprendizaje definitiva para desarrolladores modernos.</p>
+      <div class="social-links">
+        <a href="#" aria-label="GitHub">💻</a>
+        <a href="#" aria-label="Twitter">🐦</a>
+        <a href="#" aria-label="LinkedIn">🔗</a>
+      </div>
+    </div>
+
+    <div class="footer-links">
+      <div class="link-group">
+        <h4>Plataforma</h4>
+        <a href="/">Explorar</a>
+        <a href="/my-learning">Cursos</a>
+        <a href="/skills">Habilidades</a>
+      </div>
+      <div class="link-group">
+        <h4>Comunidad</h4>
+        <a href="#">Discord</a>
+        <a href="#">Blog</a>
+        <a href="#">Eventos</a>
+      </div>
+      <div class="link-group">
+        <h4>Legal</h4>
+        <a href="#">Privacidad</a>
+        <a href="#">Términos</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <p>&copy; {currentYear} AstroLearn Inc. Todos los derechos reservados.</p>
+    <div class="status-indicator">
+      <span class="dot"></span>
+      Sistema Operativo
+    </div>
+  </div>
+</footer>
+
+<style>
+  .hub-footer {
+    margin-top: 8rem;
+    padding: 6rem 4rem 3rem 4rem;
+    background: rgba(255,255,255,0.02);
+    border-top: 1px solid var(--hub-border);
+  }
+
+  .footer-content {
+    max-width: 1600px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.5fr 2fr;
+    gap: 4rem;
+    margin-bottom: 6rem;
+  }
+
+  .footer-brand .brand { font-size: 1.8rem; font-weight: 800; text-decoration: none; color: var(--hub-text); display: block; margin-bottom: 1.5rem; }
+  .footer-brand .brand span { color: var(--hub-accent); }
+  .footer-brand p { color: var(--hub-muted); font-weight: 600; max-width: 320px; line-height: 1.6; margin-bottom: 2rem; }
+
+  .social-links { display: flex; gap: 1.5rem; font-size: 1.2rem; }
+  .social-links a { text-decoration: none; opacity: 0.6; transition: opacity 0.2s; }
+  .social-links a:hover { opacity: 1; }
+
+  .footer-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  .link-group h4 { font-size: 0.9rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2rem; color: var(--hub-text); }
+  .link-group a { display: block; color: var(--hub-muted); text-decoration: none; font-weight: 600; margin-bottom: 1rem; font-size: 0.95rem; transition: color 0.2s; }
+  .link-group a:hover { color: var(--hub-accent); }
+
+  .footer-bottom {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding-top: 3rem;
+    border-top: 1px solid var(--hub-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--hub-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .status-indicator { display: flex; align-items: center; gap: 0.5rem; color: #10b981; }
+  .dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; box-shadow: 0 0 10px #10b981; }
+
+  @media (max-width: 900px) {
+    .footer-content { grid-template-columns: 1fr; }
+    .footer-links { grid-template-columns: 1fr 1fr; }
+  }
+</style>

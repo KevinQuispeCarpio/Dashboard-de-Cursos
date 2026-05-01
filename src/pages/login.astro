@@ -3,12 +3,18 @@ import StudentLayout from '../layouts/StudentLayout.astro';
 import { actions } from 'astro:actions';
 
 const result = Astro.getActionResult(actions.login);
-if (result?.data?.success) {
-  return Astro.redirect(result.data.redirect);
-}
 ---
 
 <StudentLayout title="Iniciar Sesión | AstroLearn">
+  {result?.data?.success && (
+    <script>
+      import { toast } from 'sonner';
+      toast.success('¡Bienvenido de nuevo!', {
+        description: 'Has iniciado sesión correctamente.',
+        style: { background: 'var(--hub-surface)', color: 'var(--hub-text)', border: '1px solid var(--hub-accent)' }
+      });
+    </script>
+  )}
   <div class="login-page">
     <div class="login-card glass-card">
       <header class="login-header">
