@@ -40,7 +40,7 @@ const { title = "AstroLearn" } = Astro.props;
 		<script>
 			// Sistema Global de Celebración
 			document.addEventListener('astro:page-load', () => {
-				window.celebrate = () => {
+				(window as any).celebrate = () => {
 					// @ts-ignore
 					confetti({
 						particleCount: 150,

@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
+import { Toaster } from 'sonner';
+import Footer from '../components/Footer.astro';
 
 interface Props {
 	title?: string;
@@ -20,12 +22,13 @@ const isAdmin = userRole === 'admin';
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
 		<title>{title}</title>
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 		<ClientRouter />
 	</head>
 	<body class="student-body">
+		<div class="aura-container">
+			<div class="aura aura-1"></div>
+			<div class="aura aura-2"></div>
+		</div>
 		<nav class="hub-nav">
 			<div class="nav-left">
 				<a href="/" class="brand">Astro<span>Learn</span></a>
@@ -51,33 +54,16 @@ const isAdmin = userRole === 'admin';
 			</div>
 		</nav>
 
-		<main class="hub-content">
+		<main class="hub-content animate-fade">
 			<slot />
 		</main>
 
-		<style is:global>
-			:root {
-				--hub-bg: #050505;
-				--hub-surface: #111111;
-				--hub-accent: #6366f1;
-				--hub-text: #ffffff;
-				--hub-muted: #888888;
-			}
+		<Footer />
 
-			[data-theme="light"] {
-				--hub-bg: #f8f9fa;
-				--hub-surface: #ffffff;
-				--hub-text: #1a1a1a;
-				--hub-muted: #666666;
-			}
+		<!-- El Toaster de Sonner para las notificaciones -->
+		<Toaster client:load expand={false} position="bottom-right" />
 
-			body.student-body {
-				background-color: var(--hub-bg);
-				color: var(--hub-text);
-				font-family: 'Plus Jakarta Sans', sans-serif;
-				margin: 0;
-			}
-
+		<style>
 			.hub-nav {
 				height: 80px;
 				padding: 0 4rem;
@@ -87,15 +73,14 @@ const isAdmin = userRole === 'admin';
 				position: sticky;
 				top: 0;
 				z-index: 1000;
-				background: rgba(5, 5, 5, 0.8);
+				background: rgba(var(--hub-bg-rgb, 5, 5, 5), 0.8);
 				backdrop-filter: blur(20px);
-				border-bottom: 1px solid rgba(255,255,255,0.05);
+				border-bottom: 1px solid var(--hub-border);
 			}
 
-			[data-theme="light"] .hub-nav {
-				background: rgba(248, 249, 250, 0.8);
-				border-bottom: 1px solid rgba(0,0,0,0.05);
-			}
+			/* Ajuste para el blur con opacidad en el nav */
+			[data-theme="dark"] .hub-nav { background: rgba(5, 5, 5, 0.8); }
+			[data-theme="light"] .hub-nav { background: rgba(248, 249, 250, 0.8); }
 
 			.brand { font-size: 1.5rem; font-weight: 800; text-decoration: none; color: var(--hub-text); }
 			.brand span { color: var(--hub-accent); }
@@ -115,7 +100,7 @@ const isAdmin = userRole === 'admin';
 			}
 
 			.login-btn-header {
-				background: white; color: black; text-decoration: none; padding: 0.6rem 1.5rem; border-radius: 12px; font-weight: 800; font-size: 0.9rem;
+				background: var(--hub-text); color: var(--hub-bg); text-decoration: none; padding: 0.6rem 1.5rem; border-radius: 12px; font-weight: 800; font-size: 0.9rem;
 			}
 
 			.theme-switch { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--hub-text); }
@@ -150,6 +135,12 @@ const isAdmin = userRole === 'admin';
 				const saved = localStorage.getItem('theme') || 'dark';
 				html.setAttribute('data-theme', saved);
 				if (btn) btn.textContent = saved === 'dark' ? '☀️' : '🌙';
+
+				// Función para cambiar colores de aura dinámicamente
+				(window as any).setAuraColor = (color: string) => {
+					const aura1 = document.querySelector('.aura-1') as HTMLElement;
+					if (aura1) aura1.style.background = color;
+				};
 			});
 		</script>
 	</body>
