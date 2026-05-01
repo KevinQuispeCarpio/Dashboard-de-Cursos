@@ -1,0 +1,109 @@
+---
+import { db, DailyQuest, UserStats, ActivityFeed, desc, eq } from 'astro:db';
+
+const [quests, stats, activities] = await Promise.all([
+  db.select().from(DailyQuest),
+  db.select().from(UserStats).where(eq(UserStats.id, 1)), // Asumimos usuario 1
+  db.select().from(ActivityFeed).orderBy(desc(ActivityFeed.timestamp)).limit(5)
+]);
+
+const user = stats[0];
+---
+
+<aside class="quests-sidebar">
+  <!-- Perfil Rápido -->
+  <div class="user-mini-card glass-card">
+    <div class="u-info">
+      <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.userAvatar}`} alt="Avatar" />
+      <div>
+        <h4>{user?.userName}</h4>
+        <span class="rank">{user?.rank} • Nivel {user?.level}</span>
+      </div>
+    </div>
+    <div class="xp-bar-container">
+      <div class="xp-labels">
+        <span>XP {user?.points}</span>
+        <span>Próximo Nivel</span>
+      </div>
+      <div class="xp-bar"><div class="xp-fill" style={`width: ${(user?.points % 1000) / 10}%`}></div></div>
+    </div>
+  </div>
+
+  <!-- Misiones Diarias -->
+  <div class="sidebar-section">
+    <h3>Misiones Diarias 🎯</h3>
+    <div class="quest-list">
+      {quests.map(q => (
+        <div class={`quest-item ${q.isCompleted ? 'completed' : ''}`}>
+          <div class="q-content">
+            <span class="q-title">{q.title}</span>
+            <span class="q-reward">+{q.rewardXP} XP</span>
+          </div>
+          <div class="q-status">{q.isCompleted ? '✅' : '⏳'}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <!-- Actividad Reciente -->
+  <div class="sidebar-section">
+    <h3>Actividad 🚀</h3>
+    <div class="activity-list">
+      {activities.map(a => (
+        <div class="activity-item">
+          <p><strong>{a.user}:</strong> {a.action}</p>
+          <small>{new Date(a.timestamp).toLocaleTimeString()}</small>
+        </div>
+      ))}
+    <div class="xp-bar"><div class="xp-fill" id="sidebar-xp-fill" style={`width: ${(user?.points % 1000) / 10}%`}></div></div>
+    </div>
+    </div>
+
+    <script>
+    document.addEventListener('astro:after-swap', () => {
+    // Al navegar, si la barra de XP ha cambiado, se animará sola por el CSS transition
+    const fill = document.getElementById('sidebar-xp-fill');
+    if (fill) {
+      fill.style.filter = 'brightness(1.5)';
+      setTimeout(() => fill.style.filter = 'none', 500);
+    }
+    });
+    </script>
+
+    <style>
+    .quests-sidebar { display: flex; flex-direction: column; gap: 2rem; }
+
+    .sidebar-section h3 { font-size: 1rem; font-weight: 800; margin-bottom: 1.2rem; color: var(--hub-text); }
+
+    .user-mini-card { padding: 1.5rem; border-radius: 24px; }
+    .u-info { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+    .u-info img { width: 50px; height: 50px; border-radius: 14px; background: var(--hub-bg); }
+    .u-info h4 { font-size: 1rem; font-weight: 800; }
+    .rank { font-size: 0.75rem; color: var(--hub-muted); font-weight: 700; text-transform: uppercase; }
+
+    .xp-bar-container { display: flex; flex-direction: column; gap: 0.5rem; }
+    .xp-labels { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 800; color: var(--hub-muted); }
+    .xp-bar { height: 6px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; }
+    .xp-fill { 
+    height: 100%; 
+    background: var(--hub-accent); 
+    box-shadow: 0 0 10px var(--hub-accent);
+    transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+
+  .quest-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .quest-item { 
+    background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 16px; 
+    display: flex; justify-content: space-between; align-items: center;
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+  .quest-item.completed { opacity: 0.6; }
+  .q-title { display: block; font-size: 0.85rem; font-weight: 700; }
+  .q-reward { font-size: 0.7rem; font-weight: 800; color: var(--hub-accent); }
+
+  .activity-list { display: flex; flex-direction: column; gap: 1rem; }
+  .activity-item { font-size: 0.8rem; color: var(--hub-muted); border-left: 2px solid var(--hub-accent); padding-left: 1rem; }
+  .activity-item strong { color: var(--hub-text); }
+  .activity-item small { font-size: 0.7rem; color: var(--hub-muted); }
+</style>

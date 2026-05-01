@@ -50,6 +50,52 @@ export const server = {
     }
   }),
 
+  updateCourse: defineAction({
+    accept: 'form',
+    input: z.object({
+      id: z.string(),
+      title: z.string().min(5),
+      instructor: z.string().min(3),
+      category: z.string(),
+      description: z.string().min(10),
+    }),
+    handler: async (input) => {
+      await db.update(Course)
+        .set({
+          title: input.title,
+          instructor: input.instructor,
+          category: input.category,
+          description: input.description,
+        })
+        .where(eq(Course.id, input.id));
+      return { success: true };
+    }
+  }),
+
+  addLesson: defineAction({
+    accept: 'form',
+    input: z.object({
+      courseId: z.string(),
+      title: z.string().min(3),
+      duration: z.string(),
+    }),
+    handler: async (input) => {
+      const lessons = await db.select().from(Lesson).where(eq(Lesson.courseId, input.courseId));
+      const order = lessons.length + 1;
+      const id = `${input.courseId}-l${order}-${Math.random().toString(36).substring(7)}`;
+
+      await db.insert(Lesson).values({
+        id,
+        courseId: input.courseId,
+        title: input.title,
+        duration: input.duration,
+        order,
+        isCompleted: false
+      });
+      return { success: true };
+    }
+  }),
+
   // --- ACCIONES DE ESTUDIANTE ---
   toggleLesson: defineAction({
     accept: 'form',
@@ -69,9 +115,20 @@ export const server = {
         await db.update(UserStats)
           .set({ points: sql`${UserStats.points} + 100` })
           .where(eq(UserStats.id, 1));
+          
+        // Verificar Level Up (Simplificado: cada 1000 XP es un nivel)
+        const user = await db.select().from(UserStats).where(eq(UserStats.id, 1)).then(res => res[0]);
+        const calculatedLevel = Math.floor(user.points / 1000) + 1;
+        
+        if (calculatedLevel > user.level) {
+          await db.update(UserStats)
+            .set({ level: calculatedLevel })
+            .where(eq(UserStats.id, 1));
+          return { success: true, levelUp: true, newLevel: calculatedLevel };
+        }
       }
 
-      return { success: true };
+      return { success: true, levelUp: false };
     }
   }),
 
