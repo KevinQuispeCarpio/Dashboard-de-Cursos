@@ -1,0 +1,169 @@
+---
+import StudentLayout from '../../../layouts/StudentLayout.astro';
+import { db, Course, Lesson, UserStats, eq, asc } from 'astro:db';
+
+const { id } = Astro.params;
+if (!id) return Astro.redirect('/');
+
+const [courses, lessons, stats] = await Promise.all([
+  db.select().from(Course).where(eq(Course.id, id)),
+  db.select().from(Lesson).where(eq(Lesson.courseId, id)).orderBy(asc(Lesson.order)),
+  db.select().from(UserStats).where(eq(UserStats.id, 1))
+]);
+
+const course = courses[0];
+const user = stats[0];
+
+if (!course) return Astro.redirect('/');
+
+const isCompleted = lessons.length > 0 && lessons.every(l => l.isCompleted);
+
+// Si no está completado, no puede ver el certificado
+if (!isCompleted) return Astro.redirect(`/course/${id}`);
+
+const today = new Date().toLocaleDateString('es-ES', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric'
+});
+---
+
+<StudentLayout title={`Certificado: ${course.title}`}>
+  <div class="certificate-container animate-fade">
+    <div class="cert-actions no-print">
+      <button onclick="window.print()" class="print-btn">🖨️ Imprimir o Guardar PDF</button>
+      <a href="/my-learning" class="back-btn">Volver a mis cursos</a>
+    </div>
+
+    <div class="certificate-wrapper">
+      <div class="cert-border">
+        <div class="cert-inner">
+          <header class="cert-header">
+            <div class="cert-logo">Astro<span>Learn</span></div>
+            <span class="cert-number">ID: CERT-{id.toUpperCase()}-{Math.random().toString(36).substring(7).toUpperCase()}</span>
+          </header>
+
+          <main class="cert-body">
+            <p class="cert-preamble">CERTIFICADO DE FINALIZACIÓN</p>
+            <h1>{user?.userName}</h1>
+            <p class="cert-text">
+              Ha completado satisfactoriamente el curso intensivo de:
+            </p>
+            <h2 class="cert-course-title">{course.title}</h2>
+            <p class="cert-details">
+              Demostrando dominio técnico en <strong>{course.category}</strong> <br />
+              y cumpliendo con todos los requisitos académicos del programa.
+            </p>
+          </main>
+
+          <footer class="cert-footer">
+            <div class="signature">
+              <div class="sig-line"></div>
+              <p><strong>Alex Marín</strong></p>
+              <p>Director de AstroLearn</p>
+            </div>
+            <div class="cert-date">
+              <p>Otorgado el:</p>
+              <p><strong>{today}</strong></p>
+            </div>
+            <div class="cert-seal">
+              <div class="seal-inner">OFFICIAL SEAL</div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+</StudentLayout>
+
+<style>
+  .certificate-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding-bottom: 5rem;
+  }
+
+  .cert-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+  }
+
+  .print-btn, .back-btn {
+    padding: 0.8rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+  }
+
+  .print-btn { background: var(--hub-accent); color: white; }
+  .back-btn { background: var(--hub-surface); color: var(--hub-text); border: 1px solid var(--hub-border); }
+
+  /* Certificate Design */
+  .certificate-wrapper {
+    background: white;
+    color: #1e293b;
+    padding: 1.5rem;
+    border-radius: 4px;
+    box-shadow: 0 50px 100px -20px rgba(0,0,0,0.5);
+    position: relative;
+    aspect-ratio: 1.414/1; /* A4 Horizontal aprox */
+  }
+
+  .cert-border {
+    border: 10px double #cbd5e1;
+    height: 100%;
+    padding: 3rem;
+  }
+
+  .cert-inner {
+    height: 100%;
+    border: 1px solid #e2e8f0;
+    padding: 4rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: center;
+    position: relative;
+  }
+
+  .cert-logo { font-size: 2rem; font-weight: 900; color: #020617; }
+  .cert-logo span { color: #6366f1; }
+  .cert-number { font-size: 0.7rem; color: #94a3b8; font-family: monospace; }
+
+  .cert-preamble { 
+    font-size: 1.2rem; font-weight: 700; color: #6366f1; 
+    letter-spacing: 4px; margin-bottom: 2rem; text-transform: uppercase;
+  }
+
+  .cert-body h1 { font-size: 3.5rem; font-family: 'Times New Roman', serif; font-weight: 500; margin-bottom: 1rem; color: #0f172a; }
+  .cert-text { font-size: 1.1rem; color: #64748b; margin-bottom: 1.5rem; }
+  .cert-course-title { font-size: 2.2rem; font-weight: 900; color: #020617; margin-bottom: 2rem; }
+  .cert-details { font-size: 1rem; line-height: 1.6; color: #475569; }
+
+  .cert-footer { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: flex-end; margin-top: 2rem; }
+  
+  .signature { text-align: left; }
+  .sig-line { width: 150px; height: 1px; background: #020617; margin-bottom: 1rem; }
+  .signature p { font-size: 0.8rem; color: #64748b; }
+
+  .cert-date { text-align: center; font-size: 0.9rem; }
+
+  .cert-seal {
+    display: flex; justify-content: flex-end;
+  }
+  .seal-inner {
+    width: 100px; height: 100px; border: 4px double #6366f1; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 900; color: #6366f1; text-align: center;
+    transform: rotate(-15deg);
+  }
+
+  @media print {
+    .no-print { display: none; }
+    body { background: white !important; }
+    .certificate-wrapper { box-shadow: none; margin: 0; padding: 0; }
+  }
+</style>

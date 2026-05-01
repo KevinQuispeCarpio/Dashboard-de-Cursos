@@ -17,53 +17,119 @@ const course = courses[0];
 if (!course) return Astro.redirect('/');
 
 const currentLesson = lessons.find(l => !l.isCompleted) || lessons[0];
+const hasLessons = lessons.length > 0;
+const isCompleted = hasLessons && lessons.every(l => l.isCompleted);
+
+// Capturar el resultado de la acción toggleLesson
+const result = Astro.getActionResult(actions.toggleLesson);
 ---
 
 <StudentLayout title={course.title}>
-  <div class="learning-experience">
-    <div class="video-main-wrapper">
-      <div class="video-canvas">
-        <div class="video-placeholder">
-          <span class="play-hint">REPRODUCIENDO: {currentLesson.title}</span>
+  {isCompleted && (
+    <div class="completion-banner animate-fade">
+      <div class="cb-content">
+        <span class="cb-icon">🏆</span>
+        <div>
+          <h3>¡Enhorabuena! Has completado este curso</h3>
+          <p>Ya puedes reclamar tu certificado oficial de AstroLearn.</p>
         </div>
       </div>
-      <div class="video-details">
-        <div class="vd-left">
-          <h1>{currentLesson.title}</h1>
-          <p>{course.title} • Módulo {currentLesson.order}</p>
-        </div>
-        <div class="vd-right">
-          <form action={actions.toggleLesson} method="POST">
-            <input type="hidden" name="id" value={currentLesson.id} />
-            <input type="hidden" name="isCompleted" value={String(currentLesson.isCompleted)} />
-            <button type="submit" class={`complete-action ${currentLesson.isCompleted ? 'is-done' : ''}`}>
-              {currentLesson.isCompleted ? '✓ Completada' : 'Marcar como completada'}
-            </button>
-          </form>
-        </div>
-      </div>
+      <a href={`/course/${course.id}/certificate`} class="claim-btn">Ver Certificado</a>
     </div>
+  )}
 
-    <aside class="lesson-sidebar">
-      <div class="sidebar-head">
-        <h3>Contenido del curso</h3>
-        <span>{lessons.filter(l => l.isCompleted).length} / {lessons.length}</span>
-      </div>
-      <div class="sidebar-list">
-        {lessons.map(l => (
-          <div class={`sidebar-item ${l.id === currentLesson.id ? 'current' : ''} ${l.isCompleted ? 'done' : ''}`}>
-            <span class="s-num">{l.order}</span>
-            <div class="s-info">
-              <p>{l.title}</p>
-              <span>{l.duration} min</span>
-            </div>
-            {l.isCompleted && <span class="s-check">✓</span>}
+  {result?.data?.success && (
+    <script define:vars={{ levelUp: result.data.levelUp, newLevel: result.data.newLevel }}>
+      import { toast } from 'sonner';
+      import confetti from 'canvas-confetti';
+      
+      if (levelUp) {
+        confetti({
+          particleCount: 150,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#6366f1', '#a855f7', '#ffffff']
+        });
+        
+        toast.success('¡SUBIDA DE NIVEL!', {
+          description: `¡Felicidades! Has alcanzado el Nivel ${newLevel}`,
+          duration: 5000,
+        });
+      } else {
+        toast('¡Ganaste Experiencia!', {
+          description: `+100 XP por completar la lección`,
+          icon: '✨',
+          style: {
+            background: 'linear-gradient(135deg, #111 0%, #1e1b4b 100%)',
+            color: '#fff',
+            border: '1px solid #6366f1',
+          },
+        });
+      }
+    </script>
+  )}
+
+  {hasLessons ? (
+    <div class="learning-experience">
+      <div class="video-main-wrapper">
+        <div class="video-canvas">
+          <div class="video-placeholder">
+            <span class="play-hint">REPRODUCIENDO: {currentLesson.title}</span>
           </div>
-        ))}
+        </div>
+        <div class="video-details">
+          <div class="vd-left">
+            <h1>{currentLesson.title}</h1>
+            <p>{course.title} • Módulo {currentLesson.order}</p>
+          </div>
+          <div class="vd-right">
+            <form action={actions.toggleLesson} method="POST">
+              <input type="hidden" name="id" value={currentLesson.id} />
+              <input type="hidden" name="isCompleted" value={String(currentLesson.isCompleted)} />
+              <button type="submit" class={`complete-action ${currentLesson.isCompleted ? 'is-done' : ''}`}>
+                {currentLesson.isCompleted ? '✓ Completada' : 'Marcar como completada'}
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
-    </aside>
-  </div>
+
+      <aside class="lesson-sidebar">
+        <div class="sidebar-head">
+          <h3>Contenido del curso</h3>
+          <span>{lessons.filter(l => l.isCompleted).length} / {lessons.length}</span>
+        </div>
+        <div class="sidebar-list">
+          {lessons.map(l => (
+            <div class={`sidebar-item ${l.id === currentLesson.id ? 'current' : ''} ${l.isCompleted ? 'done' : ''}`}>
+              <span class="s-num">{l.order}</span>
+              <div class="s-info">
+                <p>{l.title}</p>
+                <span>{l.duration} min</span>
+              </div>
+              {l.isCompleted && <span class="s-check">✓</span>}
+            </div>
+          ))}
+        </div>
+      </aside>
+    </div>
+  ) : (
+    <div class="no-lessons-state glass-card">
+      <div class="empty-icon">📺</div>
+      <h2>Este curso aún no tiene lecciones</h2>
+      <p>El instructor está trabajando en el contenido. Vuelve pronto para empezar a aprender.</p>
+      <a href="/" class="back-home-btn">Explorar otros cursos</a>
+    </div>
+  )}
 </StudentLayout>
+
+<script define:vars={{ themeColor: course.themeColor }}>
+  document.addEventListener('astro:page-load', () => {
+    if (window.setAuraColor) {
+      window.setAuraColor(themeColor);
+    }
+  });
+</script>
 
 <style>
   .learning-experience {
@@ -119,6 +185,54 @@ const currentLesson = lessons.find(l => !l.isCompleted) || lessons[0];
   .s-info p { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.2rem; }
   .s-info span { font-size: 0.75rem; color: var(--hub-muted); font-weight: 600; }
   .s-check { color: #22c55e; font-weight: 900; margin-left: auto; }
+
+  /* Empty State Styles */
+  .no-lessons-state {
+    text-align: center;
+    padding: 6rem 2rem;
+    max-width: 600px;
+    margin: 4rem auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    border-radius: 32px;
+  }
+  .empty-icon { font-size: 4rem; margin-bottom: 1rem; }
+  .no-lessons-state h2 { font-size: 2rem; font-weight: 900; }
+  .no-lessons-state p { color: var(--hub-muted); font-size: 1.1rem; line-height: 1.6; }
+  .back-home-btn {
+    margin-top: 1rem;
+    background: var(--hub-accent);
+    color: white;
+    text-decoration: none;
+    padding: 1rem 2.5rem;
+    border-radius: 14px;
+    font-weight: 800;
+    transition: transform 0.2s;
+  }
+  .back-home-btn:hover { transform: scale(1.05); }
+
+  /* Completion Banner */
+  .completion-banner {
+    background: linear-gradient(to right, #1e1b4b, #312e81);
+    border: 1px solid var(--hub-accent);
+    padding: 1.5rem 2.5rem;
+    border-radius: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+  }
+  .cb-content { display: flex; align-items: center; gap: 1.5rem; }
+  .cb-icon { font-size: 2rem; }
+  .cb-content h3 { font-size: 1.1rem; font-weight: 800; margin-bottom: 0.2rem; }
+  .cb-content p { font-size: 0.9rem; color: var(--hub-muted); font-weight: 600; }
+  .claim-btn {
+    background: white; color: black; text-decoration: none; padding: 0.8rem 1.5rem;
+    border-radius: 12px; font-weight: 800; transition: transform 0.2s;
+  }
+  .claim-btn:hover { transform: scale(1.05); }
 
   @media (max-width: 1200px) {
     .learning-experience { grid-template-columns: 1fr; }

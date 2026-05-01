@@ -1,69 +1,144 @@
 ---
 import StudentLayout from '../layouts/StudentLayout.astro';
 import CourseCard from '../components/CourseCard.astro';
-import { db, Course, Lesson } from 'astro:db';
+import { db, Course, Lesson, desc } from 'astro:db';
 
 const [coursesData, lessonsData] = await Promise.all([
-  db.select().from(Course),
+  db.select().from(Course).orderBy(desc(Course.createdAt)),
   db.select().from(Lesson)
 ]);
 
-// Filtramos solo los cursos que tienen progreso (simulando que son los "mis cursos")
-const myCourses = coursesData.map(c => {
+// Procesar cursos con su progreso real
+const allCoursesWithProgress = coursesData.map(c => {
   const cl = lessonsData.filter(l => l.courseId === c.id);
-  const progress = cl.length > 0 ? Math.round((cl.filter(l => l.isCompleted).length / cl.length) * 100) : 0;
-  return { ...c, progress };
-}).filter(c => c.progress > 0);
+  const totalLessons = cl.length;
+  const completedLessons = cl.filter(l => l.isCompleted).length;
+  const progress = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+  return { ...c, progress, totalLessons, completedLessons };
+});
+
+// Cursos en los que se ha progresado pero no terminado
+const inProgress = allCoursesWithProgress.filter(c => c.progress > 0 && c.progress < 100);
+
+// Cursos terminados al 100%
+const completed = allCoursesWithProgress.filter(c => c.progress === 100);
+
+// El curso que debería retomar (el que tenga más progreso pero no terminado)
+const resumeCourse = inProgress.sort((a, b) => b.progress - a.progress)[0];
 ---
 
 <StudentLayout title="Mi Aprendizaje | AstroLearn">
-  <header class="page-header">
-    <h1>Mi Biblioteca</h1>
-    <p>Tienes {myCourses.length} cursos en progreso.</p>
-  </header>
+  <div class="my-learning-container">
+    <header class="page-header animate-fade">
+      <h1>Mi Biblioteca</h1>
+      <p>Gestiona tus cursos y sigue tu progreso académico.</p>
+    </header>
 
-  <div class="learning-grid">
-    {myCourses.map(course => (
-      <CourseCard course={course} />
-    ))}
-    
-    {myCourses.length === 0 && (
-      <div class="empty-state">
-        <p>Aún no has comenzado ningún curso. ¡Ve a explorar!</p>
-        <a href="/" class="explore-btn">Explorar Cursos</a>
+    {resumeCourse && (
+      <section class="resume-section animate-fade">
+        <div class="resume-card glass-card" style={`--course-color: ${resumeCourse.themeColor}`}>
+          <div class="resume-content">
+            <span class="section-tag">CONTINUAR DONDE LO DEJASTE</span>
+            <h2>{resumeCourse.title}</h2>
+            <div class="resume-meta">
+              <span>{resumeCourse.completedLessons} de {resumeCourse.totalLessons} lecciones</span>
+              <div class="r-progress-bar">
+                <div class="r-fill" style={`width: ${resumeCourse.progress}%`}></div>
+              </div>
+              <span class="r-percent">{resumeCourse.progress}%</span>
+            </div>
+            <a href={`/course/${resumeCourse.id}`} class="resume-btn">Continuar Aprendiendo</a>
+          </div>
+          <div class="resume-visual" style={`background: ${resumeCourse.image}`}></div>
+        </div>
+      </section>
+    )}
+
+    {inProgress.length > 0 && (
+      <section class="learning-section animate-fade">
+        <div class="section-header">
+          <h2>En Curso <span>({inProgress.length})</span></h2>
+        </div>
+        <div class="learning-grid">
+          {inProgress.map(course => (
+            <CourseCard course={course} />
+          ))}
+        </div>
+      </section>
+    )}
+
+    {completed.length > 0 && (
+      <section class="learning-section animate-fade">
+        <div class="section-header">
+          <h2>Completados <span>({completed.length})</span></h2>
+        </div>
+        <div class="learning-grid completed-grid">
+          {completed.map(course => (
+            <CourseCard course={course} />
+          ))}
+        </div>
+      </section>
+    )}
+
+    {inProgress.length === 0 && completed.length === 0 && (
+      <div class="empty-library glass-card animate-fade">
+        <div class="empty-icon">📚</div>
+        <h2>Tu biblioteca está vacía</h2>
+        <p>Parece que aún no has comenzado ningún curso. Explora nuestro catálogo y empieza a aprender hoy mismo.</p>
+        <a href="/" class="explore-btn">Ver Catálogo de Cursos</a>
       </div>
     )}
   </div>
 </StudentLayout>
 
 <style>
-  .page-header { margin-bottom: 3rem; }
-  .page-header h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 0.5rem; }
-  .page-header p { color: var(--hub-muted); font-size: 1.1rem; }
+  .my-learning-container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 4rem; }
 
-  .learning-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-    gap: 2.5rem;
+  .page-header h1 { font-size: 3rem; font-weight: 900; margin-bottom: 0.5rem; }
+  .page-header p { color: var(--hub-muted); font-size: 1.1rem; font-weight: 600; }
+
+  /* Resume Card */
+  .resume-section { margin-top: -1rem; }
+  .resume-card { 
+    display: grid; grid-template-columns: 1fr 400px; overflow: hidden; border-radius: 32px; height: 320px;
+    border: 1px solid var(--hub-border);
   }
+  .resume-content { padding: 3.5rem; display: flex; flex-direction: column; justify-content: center; }
+  .section-tag { font-size: 0.75rem; font-weight: 800; color: var(--course-color, var(--hub-accent)); letter-spacing: 1.5px; margin-bottom: 1rem; }
+  .resume-content h2 { font-size: 2.25rem; font-weight: 900; margin-bottom: 1.5rem; line-height: 1.2; }
+  
+  .resume-meta { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2.5rem; font-size: 0.9rem; font-weight: 700; color: var(--hub-muted); }
+  .r-progress-bar { flex: 1; height: 8px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; max-width: 200px; }
+  .r-fill { height: 100%; background: var(--course-color, var(--hub-accent)); box-shadow: 0 0 15px var(--course-color); }
+  .r-percent { color: var(--hub-text); }
 
-  .empty-state {
-    grid-column: 1 / -1;
-    padding: 5rem;
-    text-align: center;
-    background: var(--hub-surface);
-    border-radius: 32px;
-    border: 1px dashed rgba(255,255,255,0.1);
+  .resume-btn { 
+    width: fit-content; background: white; color: black; text-decoration: none; padding: 1.1rem 2.5rem; 
+    border-radius: 16px; font-weight: 800; transition: transform 0.2s;
   }
+  .resume-btn:hover { transform: scale(1.05); }
+  .resume-visual { background-size: cover !important; opacity: 0.8; }
 
-  .explore-btn {
-    display: inline-block;
-    margin-top: 1.5rem;
-    padding: 1rem 2rem;
-    background: var(--hub-accent);
-    color: white;
-    text-decoration: none;
-    border-radius: 12px;
-    font-weight: 700;
+  /* Grid Layout */
+  .section-header { margin-bottom: 2rem; }
+  .section-header h2 { font-size: 1.5rem; font-weight: 800; display: flex; align-items: center; gap: 0.75rem; }
+  .section-header h2 span { color: var(--hub-muted); font-size: 1.1rem; font-weight: 600; }
+
+  .learning-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 2.5rem; }
+  .completed-grid { opacity: 0.8; }
+
+  /* Empty State */
+  .empty-library { 
+    text-align: center; padding: 6rem; border-radius: 40px; display: flex; flex-direction: column; 
+    align-items: center; gap: 1.5rem; 
+  }
+  .empty-icon { font-size: 4rem; margin-bottom: 1rem; }
+  .empty-library h2 { font-size: 2rem; font-weight: 900; }
+  .empty-library p { color: var(--hub-muted); max-width: 500px; line-height: 1.6; font-weight: 600; }
+  .explore-btn { background: var(--hub-accent); color: white; text-decoration: none; padding: 1.1rem 2.5rem; border-radius: 16px; font-weight: 800; margin-top: 1rem; }
+
+  @media (max-width: 900px) {
+    .resume-card { grid-template-columns: 1fr; height: auto; }
+    .resume-visual { display: none; }
   }
 </style>

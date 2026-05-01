@@ -1,37 +1,67 @@
 ---
 import StudentLayout from '../layouts/StudentLayout.astro';
+import { db, Course, Lesson, eq } from 'astro:db';
+
+const courses = await db.select().from(Course);
+const lessons = await db.select().from(Lesson);
+
+// Calcular progreso real por categorías
+const getCategoryProgress = (category: string) => {
+  const categoryCourses = courses.filter(c => c.category === category);
+  if (categoryCourses.length === 0) return 0;
+  
+  let totalL = 0;
+  let compL = 0;
+  
+  categoryCourses.forEach(c => {
+    const cl = lessons.filter(l => l.courseId === c.id);
+    totalL += cl.length;
+    compL += cl.filter(l => l.isCompleted).length;
+  });
+  
+  return totalL > 0 ? Math.round((compL / totalL) * 100) : 0;
+};
+
+const webDevProgress = getCategoryProgress('Web Development');
+const designProgress = getCategoryProgress('UI/UX Design');
+const dataProgress = getCategoryProgress('Data Science');
 
 const skills = [
-  { id: 1, name: 'Web Core', x: 50, y: 15, unlocked: true, desc: 'Dominio de HTML5 semántico y CSS moderno.' },
-  { id: 2, name: 'Astro Architecture', x: 25, y: 45, unlocked: true, desc: 'Arquitectura de islas y optimización de rendimiento.' },
-  { id: 3, name: 'Advanced SQL', x: 75, y: 45, unlocked: false, desc: 'Consultas complejas, joins y optimización de DB.' },
-  { id: 4, name: 'Creative UI', x: 15, y: 80, unlocked: false, desc: 'Animaciones avanzadas y micro-interacciones.' },
-  { id: 5, name: 'Backend Logic', x: 85, y: 80, unlocked: false, desc: 'Estructura de datos y lógica de servidor robusta.' },
+  { id: 1, name: 'Web Core', x: 50, y: 15, unlocked: webDevProgress > 0, desc: 'Dominio de HTML5 semántico y CSS moderno. Desbloqueado al iniciar cursos de Web Dev.', progress: webDevProgress },
+  { id: 2, name: 'Astro Architecture', x: 25, y: 45, unlocked: webDevProgress > 50, desc: 'Arquitectura de islas y optimización de rendimiento. Se desbloquea al superar el 50% en Web Dev.', progress: webDevProgress },
+  { id: 3, name: 'Creative UI', x: 15, y: 80, unlocked: designProgress > 0, desc: 'Animaciones avanzadas y micro-interacciones. Desbloqueado al iniciar cursos de Diseño.', progress: designProgress },
+  { id: 4, name: 'Database Ninja', x: 75, y: 45, unlocked: dataProgress > 0, desc: 'Consultas complejas y optimización de DB. Desbloqueado al iniciar cursos de Data.', progress: dataProgress },
+  { id: 5, name: 'Fullstack Mastery', x: 50, y: 80, unlocked: webDevProgress === 100 && dataProgress === 100, desc: 'El nodo definitivo. Solo para aquellos que dominan el flujo completo de datos.', progress: Math.round((webDevProgress + dataProgress) / 2) },
 ];
 ---
 
 <StudentLayout title="Habilidades | AstroLearn">
   <div class="skills-hub">
-    <header class="skills-header">
+    <header class="skills-header animate-fade">
       <h1>Tu Árbol de Conocimiento</h1>
-      <p>Desbloquea nuevos nodos completando lecciones.</p>
+      <p>Tu progreso académico visualizado como un mapa de constelaciones.</p>
     </header>
 
-    <div class="skills-container glass-container">
+    <div class="skills-container glass-container animate-fade">
       <div class="skills-sidebar" id="skillInfo">
-        <h2>Habilidades</h2>
+        <h2>Detalles del Nodo</h2>
         <div class="info-box">
           <h3 id="skillTitle">Selecciona un nodo</h3>
-          <p id="skillDesc">Explora tu progreso en el mapa estelar.</p>
+          <p id="skillDesc">Haz clic en los puntos brillantes para ver los requisitos y tu progreso actual.</p>
+          <div id="skillProgress" class="skill-progress-detail" style="display: none;">
+            <div class="sp-labels"><span>Progreso</span><span id="progressVal">0%</span></div>
+            <div class="sp-bar"><div class="sp-fill" id="progressBarFill"></div></div>
+          </div>
         </div>
       </div>
 
       <div class="skills-map">
         <svg class="map-svg" viewBox="0 0 100 100">
-          <line x1="50" y1="15" x2="25" y2="45" class="map-line active" />
-          <line x1="50" y1="15" x2="75" y2="45" class="map-line" />
-          <line x1="25" y1="45" x2="15" y2="80" class="map-line" />
-          <line x1="75" y1="45" x2="85" y2="80" class="map-line" />
+          <!-- Líneas de conexión -->
+          <line x1="50" y1="15" x2="25" y2="45" class={`map-line ${skills[1].unlocked ? 'active' : ''}`} />
+          <line x1="25" y1="45" x2="15" y2="80" class={`map-line ${skills[2].unlocked ? 'active' : ''}`} />
+          <line x1="50" y1="15" x2="75" y2="45" class={`map-line ${skills[3].unlocked ? 'active' : ''}`} />
+          <line x1="50" y1="15" x2="50" y2="80" class={`map-line ${skills[4].unlocked ? 'active' : ''}`} />
         </svg>
 
         {skills.map(s => (
@@ -40,8 +70,11 @@ const skills = [
             style={`left: ${s.x}%; top: ${s.y}%;`}
             data-title={s.name}
             data-desc={s.desc}
+            data-progress={s.progress}
           >
-            <div class="node-core"></div>
+            <div class="node-core">
+                <div class="node-pulse"></div>
+            </div>
             <span class="node-label">{s.name}</span>
           </button>
         ))}
@@ -55,11 +88,21 @@ const skills = [
     const btns = document.querySelectorAll('.node-btn');
     const title = document.getElementById('skillTitle');
     const desc = document.getElementById('skillDesc');
+    const progressBox = document.getElementById('skillProgress');
+    const progressVal = document.getElementById('progressVal');
+    const progressFill = document.getElementById('progressBarFill') as HTMLElement;
 
     btns.forEach(btn => {
       btn.addEventListener('click', () => {
-        if (title) title.textContent = btn.getAttribute('data-title');
-        if (desc) desc.textContent = btn.getAttribute('data-desc');
+        const t = btn.getAttribute('data-title');
+        const d = btn.getAttribute('data-desc');
+        const p = btn.getAttribute('data-progress');
+
+        if (title) title.textContent = t;
+        if (desc) desc.textContent = d;
+        if (progressBox) progressBox.style.display = 'block';
+        if (progressVal) progressVal.textContent = `${p}%`;
+        if (progressFill) progressFill.style.width = `${p}%`;
         
         btns.forEach(b => b.classList.remove('selected'));
         btn.classList.add('selected');
@@ -77,37 +120,57 @@ const skills = [
   .glass-container {
     background: var(--hub-surface);
     border-radius: 32px;
-    height: 65vh;
+    height: 70vh;
     display: grid;
-    grid-template-columns: 350px 1fr;
-    border: 1px solid rgba(255,255,255,0.05);
+    grid-template-columns: 380px 1fr;
+    border: 1px solid var(--hub-border);
     overflow: hidden;
+    position: relative;
   }
 
-  .skills-sidebar { padding: 3rem; border-right: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.2); }
-  .skills-sidebar h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; color: var(--hub-muted); margin-bottom: 2rem; }
-  .info-box h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem; color: var(--hub-accent); }
-  .info-box p { font-size: 1rem; line-height: 1.6; color: var(--hub-muted); }
+  .skills-sidebar { padding: 3.5rem; border-right: 1px solid var(--hub-border); background: rgba(0,0,0,0.2); backdrop-filter: blur(10px); z-index: 10; }
+  .skills-sidebar h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; color: var(--hub-muted); margin-bottom: 2rem; font-weight: 800; }
+  .info-box h3 { font-size: 1.75rem; font-weight: 900; margin-bottom: 1rem; color: var(--hub-accent); }
+  .info-box p { font-size: 1.05rem; line-height: 1.6; color: var(--hub-muted); font-weight: 500; margin-bottom: 2rem; }
 
-  .skills-map { position: relative; width: 100%; height: 100%; overflow: hidden; }
-  .map-svg { position: absolute; width: 100%; height: 100%; stroke: rgba(255,255,255,0.05); stroke-width: 0.5; }
-  .map-line.active { stroke: var(--hub-accent); opacity: 0.5; stroke-width: 0.8; }
+  .skill-progress-detail { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--hub-border); }
+  .sp-labels { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 800; color: var(--hub-text); margin-bottom: 0.75rem; text-transform: uppercase; }
+  .sp-bar { height: 8px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; }
+  .sp-fill { height: 100%; background: var(--hub-accent); box-shadow: 0 0 15px var(--hub-accent); transition: width 0.5s ease; }
+
+  .skills-map { position: relative; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(circle at center, #111 0%, #050505 100%); }
+  .map-svg { position: absolute; width: 100%; height: 100%; stroke: rgba(255,255,255,0.03); stroke-width: 0.4; pointer-events: none; }
+  .map-line.active { stroke: var(--hub-accent); opacity: 0.4; stroke-width: 0.6; }
 
   .node-btn {
     position: absolute; transform: translate(-50%, -50%);
     background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1rem;
+    transition: all 0.3s; z-index: 5;
   }
 
-  .node-core { width: 12px; height: 12px; border-radius: 50%; background: #333; border: 2px solid #444; transition: all 0.3s; }
+  .node-core { width: 16px; height: 16px; border-radius: 50%; background: #222; border: 2px solid #444; position: relative; transition: all 0.4s; }
   .node-btn.active .node-core { background: var(--hub-accent); border-color: white; box-shadow: 0 0 20px var(--hub-accent); }
-  .node-btn.selected .node-core { transform: scale(2); background: white; box-shadow: 0 0 30px white; }
+  .node-btn.locked { opacity: 0.4; cursor: not-allowed; }
+  .node-btn.selected .node-core { transform: scale(1.8); background: white; box-shadow: 0 0 30px white; border-color: white; }
 
-  .node-label { font-size: 0.7rem; font-weight: 800; color: var(--hub-muted); text-transform: uppercase; white-space: nowrap; }
+  .node-pulse {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    border-radius: 50%; background: var(--hub-accent); opacity: 0;
+  }
+  .node-btn.active .node-pulse { animation: nodePulse 2s infinite; }
+
+  @keyframes nodePulse {
+    0% { transform: scale(1); opacity: 0.5; }
+    100% { transform: scale(3); opacity: 0; }
+  }
+
+  .node-label { font-size: 0.75rem; font-weight: 800; color: var(--hub-muted); text-transform: uppercase; white-space: nowrap; letter-spacing: 1px; }
   .node-btn.active .node-label { color: white; }
+  .node-btn:hover:not(.locked) .node-label { color: var(--hub-accent); }
 
   @media (max-width: 1024px) {
     .glass-container { grid-template-columns: 1fr; height: auto; }
-    .skills-sidebar { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .skills-sidebar { border-right: none; border-bottom: 1px solid var(--hub-border); }
     .skills-map { height: 500px; }
   }
 </style>
