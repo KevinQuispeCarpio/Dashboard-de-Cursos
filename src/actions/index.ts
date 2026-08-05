@@ -1,4 +1,4 @@
-import { db, Course, Lesson, UserStats, eq, sql } from 'astro:db';
+import { db, Course, Lesson, UserStats, Certificate, eq, sql, and } from 'astro:db';
 import { defineAction } from 'astro:actions';
 import { z } from 'astro:schema';
 import {
@@ -163,6 +163,9 @@ export const server = {
         .set({ isCompleted: newState })
         .where(eq(Lesson.id, input.id));
 
+      let levelUp = false;
+      let newLevel: number | undefined;
+
       // El XP solo se otorga la primera vez que la leccion se completa.
       // Alternar completada/incompleta despues no vuelve a otorgarlo.
       const shouldAwardXp = newState && !lesson.xpAwarded;
@@ -183,11 +186,27 @@ export const server = {
           await db.update(UserStats)
             .set({ level: calculatedLevel })
             .where(eq(UserStats.id, session.userId));
-          return { success: true, levelUp: true, newLevel: calculatedLevel };
+          levelUp = true;
+          newLevel = calculatedLevel;
         }
       }
 
-      return { success: true, levelUp: false };
+      // Si el curso quedo 100% completo, emitir el certificado (una sola vez).
+      if (newState) {
+        const courseLessons = await db.select().from(Lesson).where(eq(Lesson.courseId, lesson.courseId));
+        const courseCompleted = courseLessons.length > 0 && courseLessons.every(l => l.isCompleted);
+
+        if (courseCompleted) {
+          const existingCertificate = await db.select().from(Certificate)
+            .where(and(eq(Certificate.userId, session.userId), eq(Certificate.courseId, lesson.courseId)));
+
+          if (existingCertificate.length === 0) {
+            await db.insert(Certificate).values({ userId: session.userId, courseId: lesson.courseId });
+          }
+        }
+      }
+
+      return levelUp ? { success: true, levelUp: true, newLevel } : { success: true, levelUp: false };
     }
   }),
 

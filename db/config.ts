@@ -57,6 +57,15 @@ const ActivityFeed = defineTable({
   }
 });
 
+const Certificate = defineTable({
+  columns: {
+    id: column.number({ primaryKey: true }),
+    userId: column.number({ references: () => UserStats.columns.id }),
+    courseId: column.text({ references: () => Course.columns.id }),
+    issuedAt: column.date({ default: NOW }),
+  }
+});
+
 export default defineDb({
-  tables: { Course, Lesson, UserStats, DailyQuest, ActivityFeed },
+  tables: { Course, Lesson, UserStats, DailyQuest, ActivityFeed, Certificate },
 });

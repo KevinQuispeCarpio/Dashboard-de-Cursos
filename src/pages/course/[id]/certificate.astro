@@ -1,6 +1,6 @@
 ---
 import StudentLayout from '../../../layouts/StudentLayout.astro';
-import { db, Course, Lesson, UserStats, eq, asc } from 'astro:db';
+import { db, Course, Lesson, UserStats, Certificate, eq, and, asc } from 'astro:db';
 
 const { id } = Astro.params;
 if (!id) return Astro.redirect('/');
@@ -23,11 +23,25 @@ const isCompleted = lessons.length > 0 && lessons.every(l => l.isCompleted);
 // Si no está completado, no puede ver el certificado
 if (!isCompleted) return Astro.redirect(`/course/${id}`);
 
-const today = new Date().toLocaleDateString('es-ES', {
+// El certificado es un registro persistente: mismo ID y misma fecha en cada
+// visita. Si el curso se completó antes de existir esta tabla, se emite aquí
+// de forma perezosa (una sola vez, igual que en toggleLesson).
+const existingCertificate = await db.select().from(Certificate)
+  .where(and(eq(Certificate.userId, currentUser.userId), eq(Certificate.courseId, id)))
+  .then(res => res[0]);
+
+const certificate = existingCertificate ?? await db.insert(Certificate)
+  .values({ userId: currentUser.userId, courseId: id })
+  .returning()
+  .then(res => res[0]);
+
+const issuedDate = new Date(certificate.issuedAt).toLocaleDateString('es-ES', {
   year: 'numeric',
   month: 'long',
   day: 'numeric'
 });
+
+const certificateNumber = `CERT-${id.toUpperCase()}-${String(certificate.id).padStart(6, '0')}`;
 ---
 
 <StudentLayout title={`Certificado: ${course.title}`}>
@@ -42,7 +56,7 @@ const today = new Date().toLocaleDateString('es-ES', {
         <div class="cert-inner">
           <header class="cert-header">
             <div class="cert-logo">Astro<span>Learn</span></div>
-            <span class="cert-number">ID: CERT-{id.toUpperCase()}-{Math.random().toString(36).substring(7).toUpperCase()}</span>
+            <span class="cert-number">ID: {certificateNumber}</span>
           </header>
 
           <main class="cert-body">
@@ -66,7 +80,7 @@ const today = new Date().toLocaleDateString('es-ES', {
             </div>
             <div class="cert-date">
               <p>Otorgado el:</p>
-              <p><strong>{today}</strong></p>
+              <p><strong>{issuedDate}</strong></p>
             </div>
             <div class="cert-seal">
               <div class="seal-inner">OFFICIAL SEAL</div>
