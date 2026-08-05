@@ -30,7 +30,7 @@ const user = stats[0];
           <span>XP {user.points}</span>
           <span>Próximo Nivel</span>
         </div>
-        <div class="xp-bar"><div class="xp-fill" style={`width: ${(user.points % 1000) / 10}%`}></div></div>
+        <div class="xp-bar"><div class="xp-fill" id="sidebar-xp-fill" style={`width: ${(user.points % 1000) / 10}%`}></div></div>
       </div>
     </div>
   ) : (
@@ -67,9 +67,8 @@ const user = stats[0];
           <small>{new Date(a.timestamp).toLocaleTimeString()}</small>
         </div>
       ))}
-    <div class="xp-bar"><div class="xp-fill" id="sidebar-xp-fill" style={`width: ${(user?.points % 1000) / 10}%`}></div></div>
     </div>
-    </div>
+  </div>
 
     <script>
     document.addEventListener('astro:after-swap', () => {
