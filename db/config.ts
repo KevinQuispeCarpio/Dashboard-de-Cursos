@@ -21,6 +21,7 @@ const Lesson = defineTable({
     duration: column.text(),
     order: column.number(),
     isCompleted: column.boolean({ default: false }),
+    xpAwarded: column.boolean({ default: false }),
   }
 });
 

@@ -9,6 +9,7 @@ import {
   readSessionToken,
   verifyPassword,
 } from '../lib/auth';
+import { XP_PER_LESSON, calculateLevel } from '../lib/gamification';
 
 type ActionContext = {
   cookies: {
@@ -152,21 +153,32 @@ export const server = {
     handler: async (input, context) => {
       const session = requireRole(context, ['student', 'admin']);
       const newState = input.isCompleted === 'false'; // Si era false, ahora es true
-      
+
+      const lesson = await db.select().from(Lesson).where(eq(Lesson.id, input.id)).then(res => res[0]);
+      if (!lesson) {
+        throw new Error('Leccion no encontrada');
+      }
+
       await db.update(Lesson)
         .set({ isCompleted: newState })
         .where(eq(Lesson.id, input.id));
 
-      if (newState) {
-        // Dar XP real al usuario
+      // El XP solo se otorga la primera vez que la leccion se completa.
+      // Alternar completada/incompleta despues no vuelve a otorgarlo.
+      const shouldAwardXp = newState && !lesson.xpAwarded;
+
+      if (shouldAwardXp) {
+        await db.update(Lesson)
+          .set({ xpAwarded: true })
+          .where(eq(Lesson.id, input.id));
+
         await db.update(UserStats)
-          .set({ points: sql`${UserStats.points} + 100` })
+          .set({ points: sql`${UserStats.points} + ${XP_PER_LESSON}` })
           .where(eq(UserStats.id, session.userId));
-          
-        // Verificar Level Up (Simplificado: cada 1000 XP es un nivel)
+
         const user = await db.select().from(UserStats).where(eq(UserStats.id, session.userId)).then(res => res[0]);
-        const calculatedLevel = Math.floor(user.points / 1000) + 1;
-        
+        const calculatedLevel = calculateLevel(user.points);
+
         if (calculatedLevel > user.level) {
           await db.update(UserStats)
             .set({ level: calculatedLevel })
