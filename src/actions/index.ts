@@ -222,7 +222,9 @@ export const server = {
         }
       }
 
-      return levelUp ? { success: true, levelUp: true, newLevel } : { success: true, levelUp: false };
+      return levelUp
+        ? { success: true, xpAwarded: shouldAwardXp, levelUp: true, newLevel }
+        : { success: true, xpAwarded: shouldAwardXp, levelUp: false };
     }
   }),
 

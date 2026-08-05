@@ -2,6 +2,7 @@
 import StudentLayout from '../../layouts/StudentLayout.astro';
 import { db, Course, Lesson, eq, asc } from 'astro:db';
 import { actions } from 'astro:actions';
+import { XP_PER_LESSON } from '../../lib/gamification';
 
 export const prerender = false;
 
@@ -22,6 +23,13 @@ const isCompleted = hasLessons && lessons.every(l => l.isCompleted);
 
 // Capturar el resultado de la acción toggleLesson
 const result = Astro.getActionResult(actions.toggleLesson);
+const toggleOutcome = result?.data?.success && result.data.xpAwarded
+  ? {
+      levelUp: result.data.levelUp,
+      newLevel: result.data.levelUp ? result.data.newLevel : null,
+      xpAwarded: XP_PER_LESSON,
+    }
+  : null;
 ---
 
 <StudentLayout title={course.title}>
@@ -38,36 +46,41 @@ const result = Astro.getActionResult(actions.toggleLesson);
     </div>
   )}
 
-  {result?.data?.success && (
-    <script define:vars={{ levelUp: result.data.levelUp, newLevel: result.data.newLevel }}>
-      import { toast } from 'sonner';
-      import confetti from 'canvas-confetti';
-      
+  {toggleOutcome && (
+    <div
+      id="toggle-outcome"
+      data-level-up={toggleOutcome.levelUp ? 'true' : 'false'}
+      data-new-level={toggleOutcome.newLevel ?? ''}
+      data-xp-awarded={toggleOutcome.xpAwarded}
+      hidden
+    ></div>
+  )}
+  <script>
+    import { notifySuccess, notifyXP } from '../../utils/notifications';
+
+    document.addEventListener('astro:page-load', async () => {
+      const el = document.getElementById('toggle-outcome');
+      if (!el) return;
+
+      const levelUp = el.dataset.levelUp === 'true';
+      const newLevel = el.dataset.newLevel;
+      const xpAwarded = Number(el.dataset.xpAwarded);
+
       if (levelUp) {
-        confetti({
+        const confettiModule = await import('canvas-confetti');
+        confettiModule.default({
           particleCount: 150,
           spread: 70,
           origin: { y: 0.6 },
           colors: ['#6366f1', '#a855f7', '#ffffff']
         });
-        
-        toast.success('¡SUBIDA DE NIVEL!', {
-          description: `¡Felicidades! Has alcanzado el Nivel ${newLevel}`,
-          duration: 5000,
-        });
+
+        notifySuccess('¡SUBIDA DE NIVEL!', `¡Felicidades! Has alcanzado el Nivel ${newLevel}`, { duration: 5000 });
       } else {
-        toast('¡Ganaste Experiencia!', {
-          description: `+100 XP por completar la lección`,
-          icon: '✨',
-          style: {
-            background: 'linear-gradient(135deg, #111 0%, #1e1b4b 100%)',
-            color: '#fff',
-            border: '1px solid #6366f1',
-          },
-        });
+        notifyXP(xpAwarded);
       }
-    </script>
-  )}
+    });
+  </script>
 
   {hasLessons ? (
     <div class="learning-experience">

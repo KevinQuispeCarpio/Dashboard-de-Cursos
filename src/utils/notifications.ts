@@ -1,9 +1,9 @@
-import { toast } from 'sonner';
+import { toast, type ExternalToast } from 'sonner';
 
 /**
  * Muestra un toast de éxito con estilo AstroLearn
  */
-export const notifySuccess = (message: string, description?: string) => {
+export const notifySuccess = (message: string, description?: string, options?: ExternalToast) => {
   toast.success(message, {
     description,
     style: {
@@ -11,13 +11,14 @@ export const notifySuccess = (message: string, description?: string) => {
       color: 'var(--hub-text)',
       border: '1px solid var(--hub-accent)',
     },
+    ...options,
   });
 };
 
 /**
  * Muestra un toast de error
  */
-export const notifyError = (message: string, description?: string) => {
+export const notifyError = (message: string, description?: string, options?: ExternalToast) => {
   toast.error(message, {
     description,
     style: {
@@ -25,6 +26,7 @@ export const notifyError = (message: string, description?: string) => {
       color: '#ff4b4b',
       border: '1px solid #ff4b4b',
     },
+    ...options,
   });
 };
 

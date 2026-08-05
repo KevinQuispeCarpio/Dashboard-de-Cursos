@@ -10,25 +10,25 @@ const loginError = result && !result.data?.success
 ---
 
 <StudentLayout title="Iniciar Sesión | AstroLearn">
-  {loginRedirect && (
-    <script define:vars={{ loginRedirect }}>
-      import { toast } from 'sonner';
-      toast.success('¡Bienvenido de nuevo!', {
-        description: 'Has iniciado sesión correctamente.',
-        style: { background: 'var(--hub-surface)', color: 'var(--hub-text)', border: '1px solid var(--hub-accent)' }
-      });
-      window.location.href = loginRedirect;
-    </script>
-  )}
-  {loginError && (
-    <script define:vars={{ loginError }}>
-      import { toast } from 'sonner';
-      toast.error('No se pudo iniciar sesión', {
-        description: loginError,
-        style: { background: 'var(--hub-surface)', color: 'var(--hub-text)', border: '1px solid #ef4444' }
-      });
-    </script>
-  )}
+  <div id="login-result" data-redirect={loginRedirect} data-error={loginError} hidden></div>
+  <script>
+    import { notifySuccess, notifyError } from '../utils/notifications';
+
+    // astro:page-load asegura que esto corra en cada soft-navigation (incluida
+    // la propia acción de login), no solo la primera vez que se carga el modulo.
+    document.addEventListener('astro:page-load', () => {
+      const el = document.getElementById('login-result');
+      const redirect = el?.dataset.redirect;
+      const error = el?.dataset.error;
+
+      if (redirect) {
+        notifySuccess('¡Bienvenido de nuevo!', 'Has iniciado sesión correctamente.');
+        window.location.href = redirect;
+      } else if (error) {
+        notifyError('No se pudo iniciar sesión', error);
+      }
+    });
+  </script>
   <div class="login-page">
     <div class="login-card glass-card">
       <header class="login-header">
