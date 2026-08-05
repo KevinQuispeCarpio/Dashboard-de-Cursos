@@ -2,11 +2,12 @@
 import { db, DailyQuest, UserStats, ActivityFeed, desc, eq } from 'astro:db';
 
 const currentUser = Astro.locals.user as { userId?: number } | undefined;
-const userId = currentUser?.userId ?? 1;
 
 const [quests, stats, activities] = await Promise.all([
   db.select().from(DailyQuest),
-  db.select().from(UserStats).where(eq(UserStats.id, userId)),
+  currentUser?.userId
+    ? db.select().from(UserStats).where(eq(UserStats.id, currentUser.userId))
+    : Promise.resolve([]),
   db.select().from(ActivityFeed).orderBy(desc(ActivityFeed.timestamp)).limit(5)
 ]);
 
@@ -15,22 +16,30 @@ const user = stats[0];
 
 <aside class="quests-sidebar">
   <!-- Perfil Rápido -->
-  <div class="user-mini-card glass-card">
-    <div class="u-info">
-      <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.userAvatar}`} alt="Avatar" />
-      <div>
-        <h4>{user?.userName}</h4>
-        <span class="rank">{user?.rank} • Nivel {user?.level}</span>
+  {user ? (
+    <div class="user-mini-card glass-card">
+      <div class="u-info">
+        <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user.userAvatar}`} alt="Avatar" />
+        <div>
+          <h4>{user.userName}</h4>
+          <span class="rank">{user.rank} • Nivel {user.level}</span>
+        </div>
+      </div>
+      <div class="xp-bar-container">
+        <div class="xp-labels">
+          <span>XP {user.points}</span>
+          <span>Próximo Nivel</span>
+        </div>
+        <div class="xp-bar"><div class="xp-fill" style={`width: ${(user.points % 1000) / 10}%`}></div></div>
       </div>
     </div>
-    <div class="xp-bar-container">
-      <div class="xp-labels">
-        <span>XP {user?.points}</span>
-        <span>Próximo Nivel</span>
-      </div>
-      <div class="xp-bar"><div class="xp-fill" style={`width: ${(user?.points % 1000) / 10}%`}></div></div>
+  ) : (
+    <div class="user-mini-card guest-card glass-card">
+      <p class="guest-title">Únete a AstroLearn</p>
+      <p class="guest-desc">Inicia sesión para trackear tu progreso, ganar XP y desbloquear logros.</p>
+      <a href="/login" class="guest-cta">Iniciar sesión</a>
     </div>
-  </div>
+  )}
 
   <!-- Misiones Diarias -->
   <div class="sidebar-section">
@@ -79,6 +88,14 @@ const user = stats[0];
     .sidebar-section h3 { font-size: 1rem; font-weight: 800; margin-bottom: 1.2rem; color: var(--hub-text); }
 
     .user-mini-card { padding: 1.5rem; border-radius: 24px; }
+    .guest-card { display: flex; flex-direction: column; gap: 0.75rem; }
+    .guest-title { font-size: 1rem; font-weight: 800; color: var(--hub-text); }
+    .guest-desc { font-size: 0.85rem; color: var(--hub-muted); font-weight: 600; line-height: 1.5; }
+    .guest-cta {
+      margin-top: 0.5rem; background: var(--hub-accent); color: white; text-decoration: none;
+      text-align: center; padding: 0.8rem; border-radius: 14px; font-weight: 800; transition: transform 0.2s;
+    }
+    .guest-cta:hover { transform: scale(1.02); }
     .u-info { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
     .u-info img { width: 50px; height: 50px; border-radius: 14px; background: var(--hub-bg); }
     .u-info h4 { font-size: 1rem; font-weight: 800; }
