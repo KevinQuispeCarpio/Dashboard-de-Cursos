@@ -1,7 +1,9 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 export const SESSION_COOKIE_NAME = 'session_token';
 export const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7;
+
+const INSECURE_DEFAULT_SECRET = 'change-this-secret-in-production';
 
 export type UserRole = 'admin' | 'student';
 
@@ -15,13 +17,21 @@ interface SessionPayload extends SessionUser {
   exp: number;
 }
 
-interface Credentials {
-  email: string;
-  password: string;
-}
-
 function getSessionSecret() {
-  return process.env.AUTH_SESSION_SECRET || 'change-this-secret-in-production';
+  const secret = process.env.AUTH_SESSION_SECRET;
+  const isMissingOrDefault = !secret || secret === INSECURE_DEFAULT_SECRET;
+
+  if (isMissingOrDefault) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'AUTH_SESSION_SECRET must be set to a unique, strong value in production. ' +
+          'Refusing to start with a missing or default secret.',
+      );
+    }
+    return secret || INSECURE_DEFAULT_SECRET;
+  }
+
+  return secret;
 }
 
 function sign(value: string) {
@@ -79,19 +89,21 @@ export function cookieSecurityOptions() {
   };
 }
 
-export function resolveUserFromCredentials(credentials: Credentials): SessionUser | null {
-  const adminEmail = process.env.ADMIN_EMAIL || 'admin@admin.com';
-  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
-  const studentEmail = process.env.STUDENT_EMAIL || 'student@astrolearn.dev';
-  const studentPassword = process.env.STUDENT_PASSWORD || 'student123';
+const SCRYPT_KEY_LENGTH = 64;
 
-  if (credentials.email === adminEmail && credentials.password === adminPassword) {
-    return { userId: 2, role: 'admin', userName: 'Admin Maestro' };
-  }
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  const derivedKey = scryptSync(password, salt, SCRYPT_KEY_LENGTH);
+  return `${salt}:${derivedKey.toString('hex')}`;
+}
 
-  if (credentials.email === studentEmail && credentials.password === studentPassword) {
-    return { userId: 1, role: 'student', userName: 'Kevin Estudiante' };
-  }
+export function verifyPassword(password: string, stored: string): boolean {
+  const [salt, storedHashHex] = stored.split(':');
+  if (!salt || !storedHashHex) return false;
 
-  return null;
+  const storedHash = Buffer.from(storedHashHex, 'hex');
+  const derivedKey = scryptSync(password, salt, SCRYPT_KEY_LENGTH);
+
+  if (derivedKey.length !== storedHash.length) return false;
+  return timingSafeEqual(derivedKey, storedHash);
 }

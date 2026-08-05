@@ -1,4 +1,5 @@
 import { db, Course, Lesson, UserStats, DailyQuest, ActivityFeed } from 'astro:db';
+import { hashPassword } from '../src/lib/auth';
 
 export default async function seed() {
   // Cursos iniciales
@@ -14,9 +15,34 @@ export default async function seed() {
   ]);
 
   // Usuarios: Un Estudiante y un Administrador
+  // Nota: estas contraseñas de siembra son solo para desarrollo local.
+  // No ejecutar este seed contra una base de datos de producción.
+  const studentPassword = process.env.STUDENT_PASSWORD || 'student123';
+  const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+
   await db.insert(UserStats).values([
-    { id: 1, userName: 'Kevin Estudiante', userAvatar: 'Kevin', role: 'student', points: 1200, level: 3, rank: 'Explorador' },
-    { id: 2, userName: 'Admin Maestro', userAvatar: 'Admin', role: 'admin', points: 0, level: 99, rank: 'Administrador' }
+    {
+      id: 1,
+      email: process.env.STUDENT_EMAIL || 'student@astrolearn.dev',
+      passwordHash: hashPassword(studentPassword),
+      userName: 'Kevin Estudiante',
+      userAvatar: 'Kevin',
+      role: 'student',
+      points: 1200,
+      level: 3,
+      rank: 'Explorador',
+    },
+    {
+      id: 2,
+      email: process.env.ADMIN_EMAIL || 'admin@admin.com',
+      passwordHash: hashPassword(adminPassword),
+      userName: 'Admin Maestro',
+      userAvatar: 'Admin',
+      role: 'admin',
+      points: 0,
+      level: 99,
+      rank: 'Administrador',
+    },
   ]);
 
   await db.insert(DailyQuest).values([

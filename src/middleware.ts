@@ -15,8 +15,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // 2. Redirección de usuarios logueados
-  // Si ya está logueado e intenta ir a /login, redirigir según su rol
-  if (url.pathname === "/login" && role) {
+  // Si ya está logueado e intenta ir a /login o /register, redirigir según su rol
+  if ((url.pathname === "/login" || url.pathname === "/register") && role) {
     return context.redirect(role === "admin" ? "/admin" : "/");
   }
 

@@ -1,0 +1,101 @@
+---
+import StudentLayout from '../layouts/StudentLayout.astro';
+import { actions } from 'astro:actions';
+
+const result = Astro.getActionResult(actions.register);
+const registerRedirect = result?.data?.success ? result.data.redirect : null;
+const registerError = result && !result.data?.success
+  ? (result.data?.error || 'No se pudo completar el registro. Intenta nuevamente.')
+  : null;
+---
+
+<StudentLayout title="Crear Cuenta | AstroLearn">
+  {registerRedirect && (
+    <script define:vars={{ registerRedirect }}>
+      import { toast } from 'sonner';
+      toast.success('¡Cuenta creada!', {
+        description: 'Bienvenido a AstroLearn.',
+        style: { background: 'var(--hub-surface)', color: 'var(--hub-text)', border: '1px solid var(--hub-accent)' }
+      });
+      window.location.href = registerRedirect;
+    </script>
+  )}
+  {registerError && (
+    <script define:vars={{ registerError }}>
+      import { toast } from 'sonner';
+      toast.error('No se pudo crear la cuenta', {
+        description: registerError,
+        style: { background: 'var(--hub-surface)', color: 'var(--hub-text)', border: '1px solid #ef4444' }
+      });
+    </script>
+  )}
+  <div class="login-page">
+    <div class="login-card glass-card">
+      <header class="login-header">
+        <h1>Crea tu cuenta</h1>
+        <p>Empieza a aprender hoy mismo.</p>
+      </header>
+
+      <form action={actions.register} method="POST" class="login-form">
+        <div class="f-group">
+          <label>Nombre de Usuario</label>
+          <input type="text" name="userName" required minlength="3" placeholder="Tu nombre" />
+        </div>
+        <div class="f-group">
+          <label>Correo Electrónico</label>
+          <input type="email" name="email" required placeholder="tu-correo@ejemplo.com" />
+        </div>
+        <div class="f-group">
+          <label>Contraseña</label>
+          <input type="password" name="password" required minlength="8" placeholder="Mínimo 8 caracteres" />
+        </div>
+
+        <button type="submit" class="login-submit">Crear cuenta</button>
+      </form>
+
+      <div class="login-footer">
+        <p>¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
+      </div>
+    </div>
+  </div>
+</StudentLayout>
+
+<style>
+  .login-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 70vh;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 450px;
+    padding: 4rem;
+    border-radius: 40px;
+    background: var(--hub-surface);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .login-header { text-align: center; margin-bottom: 3rem; }
+  .login-header h1 { font-size: 2rem; font-weight: 900; margin-bottom: 0.5rem; }
+  .login-header p { color: var(--hub-muted); }
+
+  .login-form { display: flex; flex-direction: column; gap: 1.5rem; }
+  .f-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  label { font-size: 0.8rem; font-weight: 800; color: var(--hub-muted); text-transform: uppercase; letter-spacing: 1px; }
+  input {
+    background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1);
+    padding: 1.2rem; border-radius: 16px; color: white; font-weight: 600;
+  }
+
+  .login-submit {
+    margin-top: 1rem; background: white; color: black; border: none;
+    padding: 1.2rem; border-radius: 16px; font-weight: 900; cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .login-submit:hover { transform: scale(1.02); }
+
+  .login-footer { text-align: center; margin-top: 2rem; }
+  .login-footer a { color: var(--hub-accent); text-decoration: none; font-weight: 700; }
+</style>

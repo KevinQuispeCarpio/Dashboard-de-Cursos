@@ -27,6 +27,8 @@ const Lesson = defineTable({
 const UserStats = defineTable({
   columns: {
     id: column.number({ primaryKey: true }),
+    email: column.text({ unique: true }),
+    passwordHash: column.text(),
     userName: column.text(),
     userAvatar: column.text(),
     role: column.text({ default: 'student' }), // 'admin' o 'student'

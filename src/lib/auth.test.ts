@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSessionToken, readSessionToken, resolveUserFromCredentials } from './auth';
+import { createSessionToken, hashPassword, readSessionToken, verifyPassword } from './auth';
 
 describe('auth session token', () => {
   it('creates and reads a valid token', () => {
@@ -26,23 +26,26 @@ describe('auth session token', () => {
   });
 });
 
-describe('credential resolution', () => {
-  it('maps admin credentials to admin user', () => {
-    const user = resolveUserFromCredentials({
-      email: 'admin@admin.com',
-      password: 'admin123',
-    });
-
-    expect(user?.role).toBe('admin');
-    expect(user?.userId).toBe(2);
+describe('password hashing', () => {
+  it('verifies a password against its own hash', () => {
+    const hash = hashPassword('correct-horse-battery-staple');
+    expect(verifyPassword('correct-horse-battery-staple', hash)).toBe(true);
   });
 
-  it('rejects invalid credentials', () => {
-    const user = resolveUserFromCredentials({
-      email: 'wrong@example.com',
-      password: 'invalid-password',
-    });
+  it('rejects an incorrect password', () => {
+    const hash = hashPassword('correct-horse-battery-staple');
+    expect(verifyPassword('wrong-password', hash)).toBe(false);
+  });
 
-    expect(user).toBeNull();
+  it('produces a different hash for the same password due to the salt', () => {
+    const hashA = hashPassword('same-password');
+    const hashB = hashPassword('same-password');
+    expect(hashA).not.toBe(hashB);
+    expect(verifyPassword('same-password', hashA)).toBe(true);
+    expect(verifyPassword('same-password', hashB)).toBe(true);
+  });
+
+  it('rejects malformed stored hashes', () => {
+    expect(verifyPassword('any-password', 'not-a-valid-hash')).toBe(false);
   });
 });

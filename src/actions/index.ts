@@ -5,8 +5,9 @@ import {
   SESSION_COOKIE_NAME,
   cookieSecurityOptions,
   createSessionToken,
+  hashPassword,
   readSessionToken,
-  resolveUserFromCredentials,
+  verifyPassword,
 } from '../lib/auth';
 
 type ActionContext = {
@@ -203,14 +204,54 @@ export const server = {
       password: z.string()
     }),
     handler: async (input, context) => {
-      const user = resolveUserFromCredentials(input);
-      if (!user) {
+      const rows = await db.select().from(UserStats).where(eq(UserStats.email, input.email));
+      const userRow = rows[0];
+
+      if (!userRow?.passwordHash || !verifyPassword(input.password, userRow.passwordHash)) {
         return { success: false, error: 'Credenciales invalidas' };
       }
+
+      const user = {
+        userId: userRow.id,
+        role: userRow.role as 'admin' | 'student',
+        userName: userRow.userName,
+      };
 
       const token = createSessionToken(user);
       context.cookies.set(SESSION_COOKIE_NAME, token, cookieSecurityOptions());
       return { success: true, redirect: user.role === 'admin' ? '/admin' : '/' };
+    }
+  }),
+
+  register: defineAction({
+    accept: 'form',
+    input: z.object({
+      userName: z.string().min(3),
+      email: z.string().email(),
+      password: z.string().min(8),
+    }),
+    handler: async (input, context) => {
+      const existing = await db.select().from(UserStats).where(eq(UserStats.email, input.email));
+      if (existing.length > 0) {
+        return { success: false, error: 'Ese correo ya esta registrado' };
+      }
+
+      const inserted = await db.insert(UserStats).values({
+        email: input.email,
+        passwordHash: hashPassword(input.password),
+        userName: input.userName,
+        userAvatar: input.userName,
+        role: 'student',
+        points: 0,
+        level: 1,
+        rank: 'Iniciado',
+      }).returning();
+
+      const newUser = inserted[0];
+      const user = { userId: newUser.id, role: 'student' as const, userName: newUser.userName };
+      const token = createSessionToken(user);
+      context.cookies.set(SESSION_COOKIE_NAME, token, cookieSecurityOptions());
+      return { success: true, redirect: '/' };
     }
   }),
 
