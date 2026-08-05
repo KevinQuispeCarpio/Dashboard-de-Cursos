@@ -1,4 +1,4 @@
-import { db, Course, Lesson, UserStats, Certificate, eq, sql, and } from 'astro:db';
+import { db, Course, Lesson, UserStats, Certificate, ActivityFeed, eq, sql, and } from 'astro:db';
 import { defineAction } from 'astro:actions';
 import { z } from 'astro:schema';
 import {
@@ -9,7 +9,7 @@ import {
   readSessionToken,
   verifyPassword,
 } from '../lib/auth';
-import { XP_PER_LESSON, calculateLevel } from '../lib/gamification';
+import { XP_PER_LESSON, calculateLevel, ACTIVITY_PREFIX } from '../lib/gamification';
 
 type ActionContext = {
   cookies: {
@@ -179,6 +179,11 @@ export const server = {
           .set({ points: sql`${UserStats.points} + ${XP_PER_LESSON}` })
           .where(eq(UserStats.id, session.userId));
 
+        await db.insert(ActivityFeed).values({
+          user: session.userName,
+          action: `${ACTIVITY_PREFIX.lesson} ${lesson.title}`,
+        });
+
         const user = await db.select().from(UserStats).where(eq(UserStats.id, session.userId)).then(res => res[0]);
         const calculatedLevel = calculateLevel(user.points);
 
@@ -188,6 +193,11 @@ export const server = {
             .where(eq(UserStats.id, session.userId));
           levelUp = true;
           newLevel = calculatedLevel;
+
+          await db.insert(ActivityFeed).values({
+            user: session.userName,
+            action: `${ACTIVITY_PREFIX.levelUp} Nivel ${calculatedLevel}`,
+          });
         }
       }
 
@@ -202,6 +212,12 @@ export const server = {
 
           if (existingCertificate.length === 0) {
             await db.insert(Certificate).values({ userId: session.userId, courseId: lesson.courseId });
+
+            const course = await db.select().from(Course).where(eq(Course.id, lesson.courseId)).then(res => res[0]);
+            await db.insert(ActivityFeed).values({
+              user: session.userName,
+              action: `${ACTIVITY_PREFIX.courseCompleted} ${course?.title ?? lesson.courseId}`,
+            });
           }
         }
       }
