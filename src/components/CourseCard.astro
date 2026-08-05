@@ -1,5 +1,14 @@
 ---
-interface Props { course: any; }
+interface CourseCardModel {
+  id: string;
+  title: string;
+  instructor: string;
+  category: string;
+  image: string;
+  progress: number;
+}
+
+interface Props { course: CourseCardModel; }
 const { course } = Astro.props;
 ---
 

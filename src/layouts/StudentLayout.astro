@@ -10,8 +10,8 @@ interface Props {
 
 const { title = "AstroLearn Hub" } = Astro.props;
 
-// Leer el rol desde la cookie
-const userRole = Astro.cookies.get('user_role')?.value;
+const currentUser = Astro.locals.user as { role?: 'admin' | 'student'; userName?: string } | undefined;
+const userRole = currentUser?.role;
 const isLoggedIn = !!userRole;
 const isAdmin = userRole === 'admin';
 ---
@@ -45,7 +45,7 @@ const isAdmin = userRole === 'admin';
 					<div class="user-area">
 						{isAdmin && <a href="/admin" class="admin-badge-btn">🛠️ Panel Admin</a>}
 						<a href="/profile" class="user-trigger">
-							<img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${isAdmin ? 'Admin' : 'Kevin'}`} alt="Profile" />
+							<img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${currentUser?.userName || 'Usuario'}`} alt="Profile" />
 						</a>
 					</div>
 				) : (
@@ -137,7 +137,8 @@ const isAdmin = userRole === 'admin';
 				if (btn) btn.textContent = saved === 'dark' ? '☀️' : '🌙';
 
 				// Función para cambiar colores de aura dinámicamente
-				(window as any).setAuraColor = (color: string) => {
+				const w = window as Window & { setAuraColor?: (color: string) => void };
+				w.setAuraColor = (color: string) => {
 					const aura1 = document.querySelector('.aura-1') as HTMLElement;
 					if (aura1) aura1.style.background = color;
 				};

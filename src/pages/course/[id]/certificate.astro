@@ -4,11 +4,13 @@ import { db, Course, Lesson, UserStats, eq, asc } from 'astro:db';
 
 const { id } = Astro.params;
 if (!id) return Astro.redirect('/');
+const currentUser = Astro.locals.user as { userId?: number } | undefined;
+if (!currentUser?.userId) return Astro.redirect('/login');
 
 const [courses, lessons, stats] = await Promise.all([
   db.select().from(Course).where(eq(Course.id, id)),
   db.select().from(Lesson).where(eq(Lesson.courseId, id)).orderBy(asc(Lesson.order)),
-  db.select().from(UserStats).where(eq(UserStats.id, 1))
+  db.select().from(UserStats).where(eq(UserStats.id, currentUser.userId))
 ]);
 
 const course = courses[0];

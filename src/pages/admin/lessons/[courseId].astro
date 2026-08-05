@@ -42,7 +42,11 @@ const lessons = await db.select().from(Lesson).where(eq(Lesson.courseId, courseI
             <td>{l.duration} min</td>
             <td>{l.isCompleted ? '✅ Completada' : '⏳ Pendiente'}</td>
             <td>
-               <button class="delete-lesson" data-id={l.id}>Eliminar</button>
+              <form action={actions.deleteLesson} method="POST" onsubmit="return confirm('¿Eliminar esta lección?')">
+                <input type="hidden" name="id" value={l.id} />
+                <input type="hidden" name="courseId" value={courseId} />
+                <button type="submit" class="delete-lesson">Eliminar</button>
+              </form>
             </td>
           </tr>
         ))}

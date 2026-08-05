@@ -15,6 +15,11 @@ const stats = [
   { label: 'Lecciones', value: lessons.length, icon: '📺' },
   { label: 'XP Generada', value: users.reduce((acc, u) => acc + u.points, 0), icon: '✨' },
 ];
+
+const lessonCountByCourse = lessons.reduce<Record<string, number>>((acc, lesson) => {
+  acc[lesson.courseId] = (acc[lesson.courseId] || 0) + 1;
+  return acc;
+}, {});
 ---
 
 <AdminLayout title="Panel de Control">
@@ -57,7 +62,7 @@ const stats = [
             <td><span class="tag">{c.category}</span></td>
             <td>
               <div class="l-count">
-                <span>{lessons.filter(l => l.courseId === c.id).length}</span>
+                <span>{lessonCountByCourse[c.id] || 0}</span>
                 <a href={`/admin/lessons/${c.id}`} class="manage-btn">Gestionar</a>
               </div>
             </td>

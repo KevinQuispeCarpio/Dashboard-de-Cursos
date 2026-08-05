@@ -1,6 +1,34 @@
 import { db, Course, Lesson, UserStats, eq, sql } from 'astro:db';
 import { defineAction } from 'astro:actions';
 import { z } from 'astro:schema';
+import {
+  SESSION_COOKIE_NAME,
+  cookieSecurityOptions,
+  createSessionToken,
+  readSessionToken,
+  resolveUserFromCredentials,
+} from '../lib/auth';
+
+type ActionContext = {
+  cookies: {
+    get: (name: string) => { value: string } | undefined;
+  };
+};
+
+function getSessionUser(context: ActionContext) {
+  return readSessionToken(context.cookies.get(SESSION_COOKIE_NAME)?.value);
+}
+
+function requireRole(
+  context: ActionContext,
+  allowedRoles: Array<'admin' | 'student'>,
+) {
+  const session = getSessionUser(context);
+  if (!session || !allowedRoles.includes(session.role)) {
+    throw new Error('No autorizado para realizar esta accion');
+  }
+  return session;
+}
 
 export const server = {
   // --- ACCIONES DE ADMINISTRADOR ---
@@ -12,7 +40,8 @@ export const server = {
       category: z.string(),
       description: z.string().min(10),
     }),
-    handler: async (input) => {
+    handler: async (input, context) => {
+      requireRole(context, ['admin']);
       const id = input.title.toLowerCase().replace(/\s+/g, '-').slice(0, 20) + Math.random().toString(36).substring(7);
       
       const colors = ['#6366f1', '#f43f5e', '#10b981', '#f59e0b', '#8b5cf6'];
@@ -43,7 +72,8 @@ export const server = {
   deleteCourse: defineAction({
     accept: 'form',
     input: z.object({ id: z.string() }),
-    handler: async (input) => {
+    handler: async (input, context) => {
+      requireRole(context, ['admin']);
       await db.delete(Lesson).where(eq(Lesson.courseId, input.id));
       await db.delete(Course).where(eq(Course.id, input.id));
       return { success: true };
@@ -59,7 +89,8 @@ export const server = {
       category: z.string(),
       description: z.string().min(10),
     }),
-    handler: async (input) => {
+    handler: async (input, context) => {
+      requireRole(context, ['admin']);
       await db.update(Course)
         .set({
           title: input.title,
@@ -79,7 +110,8 @@ export const server = {
       title: z.string().min(3),
       duration: z.string(),
     }),
-    handler: async (input) => {
+    handler: async (input, context) => {
+      requireRole(context, ['admin']);
       const lessons = await db.select().from(Lesson).where(eq(Lesson.courseId, input.courseId));
       const order = lessons.length + 1;
       const id = `${input.courseId}-l${order}-${Math.random().toString(36).substring(7)}`;
@@ -96,6 +128,19 @@ export const server = {
     }
   }),
 
+  deleteLesson: defineAction({
+    accept: 'form',
+    input: z.object({
+      id: z.string(),
+      courseId: z.string(),
+    }),
+    handler: async (input, context) => {
+      requireRole(context, ['admin']);
+      await db.delete(Lesson).where(eq(Lesson.id, input.id));
+      return { success: true, redirect: `/admin/lessons/${input.courseId}` };
+    }
+  }),
+
   // --- ACCIONES DE ESTUDIANTE ---
   toggleLesson: defineAction({
     accept: 'form',
@@ -103,7 +148,8 @@ export const server = {
       id: z.string(),
       isCompleted: z.string()
     }),
-    handler: async (input) => {
+    handler: async (input, context) => {
+      const session = requireRole(context, ['student', 'admin']);
       const newState = input.isCompleted === 'false'; // Si era false, ahora es true
       
       await db.update(Lesson)
@@ -114,16 +160,16 @@ export const server = {
         // Dar XP real al usuario
         await db.update(UserStats)
           .set({ points: sql`${UserStats.points} + 100` })
-          .where(eq(UserStats.id, 1));
+          .where(eq(UserStats.id, session.userId));
           
         // Verificar Level Up (Simplificado: cada 1000 XP es un nivel)
-        const user = await db.select().from(UserStats).where(eq(UserStats.id, 1)).then(res => res[0]);
+        const user = await db.select().from(UserStats).where(eq(UserStats.id, session.userId)).then(res => res[0]);
         const calculatedLevel = Math.floor(user.points / 1000) + 1;
         
         if (calculatedLevel > user.level) {
           await db.update(UserStats)
             .set({ level: calculatedLevel })
-            .where(eq(UserStats.id, 1));
+            .where(eq(UserStats.id, session.userId));
           return { success: true, levelUp: true, newLevel: calculatedLevel };
         }
       }
@@ -138,13 +184,14 @@ export const server = {
       userName: z.string().min(3),
       userAvatar: z.string()
     }),
-    handler: async (input) => {
+    handler: async (input, context) => {
+      const session = requireRole(context, ['student', 'admin']);
       await db.update(UserStats)
         .set({ 
           userName: input.userName,
           userAvatar: input.userAvatar
         })
-        .where(eq(UserStats.id, 1));
+        .where(eq(UserStats.id, session.userId));
       return { success: true };
     }
   }),
@@ -156,21 +203,20 @@ export const server = {
       password: z.string()
     }),
     handler: async (input, context) => {
-      // Lógica de simulación: admin@admin.com -> Rol Admin
-      if (input.email === 'admin@admin.com' && input.password === 'admin123') {
-        context.cookies.set('user_role', 'admin', { path: '/' });
-        return { success: true, redirect: '/admin' };
+      const user = resolveUserFromCredentials(input);
+      if (!user) {
+        return { success: false, error: 'Credenciales invalidas' };
       }
-      
-      // Cualquier otro -> Estudiante
-      context.cookies.set('user_role', 'student', { path: '/' });
-      return { success: true, redirect: '/' };
+
+      const token = createSessionToken(user);
+      context.cookies.set(SESSION_COOKIE_NAME, token, cookieSecurityOptions());
+      return { success: true, redirect: user.role === 'admin' ? '/admin' : '/' };
     }
   }),
 
   logout: defineAction({
     handler: async (_, context) => {
-      context.cookies.delete('user_role', { path: '/' });
+      context.cookies.delete(SESSION_COOKIE_NAME, { path: '/' });
       return { success: true };
     }
   })

@@ -3,15 +3,29 @@ import StudentLayout from '../layouts/StudentLayout.astro';
 import { actions } from 'astro:actions';
 
 const result = Astro.getActionResult(actions.login);
+const loginRedirect = result?.data?.success ? result.data.redirect : null;
+const loginError = result && !result.data?.success
+  ? (result.data?.error || 'Revisa tus credenciales e intenta nuevamente.')
+  : null;
 ---
 
 <StudentLayout title="Iniciar Sesión | AstroLearn">
-  {result?.data?.success && (
-    <script>
+  {loginRedirect && (
+    <script define:vars={{ loginRedirect }}>
       import { toast } from 'sonner';
       toast.success('¡Bienvenido de nuevo!', {
         description: 'Has iniciado sesión correctamente.',
         style: { background: 'var(--hub-surface)', color: 'var(--hub-text)', border: '1px solid var(--hub-accent)' }
+      });
+      window.location.href = loginRedirect;
+    </script>
+  )}
+  {loginError && (
+    <script define:vars={{ loginError }}>
+      import { toast } from 'sonner';
+      toast.error('No se pudo iniciar sesión', {
+        description: loginError,
+        style: { background: 'var(--hub-surface)', color: 'var(--hub-text)', border: '1px solid #ef4444' }
       });
     </script>
   )}
@@ -25,7 +39,7 @@ const result = Astro.getActionResult(actions.login);
       <form action={actions.login} method="POST" class="login-form">
         <div class="f-group">
           <label>Correo Electrónico</label>
-          <input type="email" name="email" required placeholder="admin@admin.com" />
+          <input type="email" name="email" required placeholder="tu-correo@ejemplo.com" />
         </div>
         <div class="f-group">
           <label>Contraseña</label>
@@ -37,9 +51,6 @@ const result = Astro.getActionResult(actions.login);
 
       <div class="login-footer">
         <p>¿No tienes cuenta? <a href="#">Regístrate gratis</a></p>
-        <div class="hint">
-          <small>Protip: Usa <strong>admin@admin.com</strong> y <strong>admin123</strong> para ir al Panel Admin.</small>
-        </div>
       </div>
     </div>
   </div>

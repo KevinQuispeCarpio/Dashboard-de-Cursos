@@ -3,7 +3,10 @@ import StudentLayout from '../layouts/StudentLayout.astro';
 import { db, UserStats, Course, Lesson, eq } from 'astro:db';
 import { actions } from 'astro:actions';
 
-const stats = await db.select().from(UserStats).where(eq(UserStats.id, 1)).then(res => res[0]);
+const currentUser = Astro.locals.user as { userId?: number } | undefined;
+if (!currentUser?.userId) return Astro.redirect('/login');
+
+const stats = await db.select().from(UserStats).where(eq(UserStats.id, currentUser.userId)).then(res => res[0]);
 const courses = await db.select().from(Course);
 const lessons = await db.select().from(Lesson);
 

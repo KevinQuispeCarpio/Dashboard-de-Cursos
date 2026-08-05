@@ -1,9 +1,12 @@
 ---
 import { db, DailyQuest, UserStats, ActivityFeed, desc, eq } from 'astro:db';
 
+const currentUser = Astro.locals.user as { userId?: number } | undefined;
+const userId = currentUser?.userId ?? 1;
+
 const [quests, stats, activities] = await Promise.all([
   db.select().from(DailyQuest),
-  db.select().from(UserStats).where(eq(UserStats.id, 1)), // Asumimos usuario 1
+  db.select().from(UserStats).where(eq(UserStats.id, userId)),
   db.select().from(ActivityFeed).orderBy(desc(ActivityFeed.timestamp)).limit(5)
 ]);
 

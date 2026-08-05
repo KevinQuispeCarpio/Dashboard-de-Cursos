@@ -1,46 +1,37 @@
-# Astro Starter Kit: Basics
+# Dashboard Cursos
 
-```sh
-npm create astro@latest -- --template basics
-```
+Panel de cursos hecho con Astro SSR y `astro:db`, con experiencia para estudiante y panel de administracion.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Requisitos
 
-## 🚀 Project Structure
+- Node `>=22.12.0`
+- npm
 
-Inside of your Astro project, you'll see the following folders and files:
+## Configuracion local
 
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
-```
+1. Instalar dependencias:
+   - `npm install`
+2. Copiar variables de entorno:
+   - Copia `.env.example` a `.env`
+3. Inicializar base de datos local:
+   - `npx astro db push`
+   - `npx astro db seed`
+4. Levantar entorno de desarrollo:
+   - `npm run dev`
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+## Scripts disponibles
 
-## 🧞 Commands
+- `npm run dev`: inicia servidor local.
+- `npm run build`: compila para produccion.
+- `npm run preview`: previsualiza build.
+- `npm run check`: validacion de tipos Astro/TypeScript.
+- `npm run lint`: revisa JS/TS con ESLint.
+- `npm run format`: verifica formato con Prettier.
+- `npm run format:write`: corrige formato automaticamente.
+- `npm run test`: ejecuta pruebas con Vitest.
 
-All commands are run from the root of the project, from a terminal:
+## Seguridad de autenticacion
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- La sesion usa cookie firmada (`session_token`) con `httpOnly`, `sameSite=lax` y `secure` en produccion.
+- Configura credenciales desde `.env` (`ADMIN_*` y `STUDENT_*`) en vez de exponerlas en UI.
+- Define `AUTH_SESSION_SECRET` con un valor unico y robusto en entornos reales.
