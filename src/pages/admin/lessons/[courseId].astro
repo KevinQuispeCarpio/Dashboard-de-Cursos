@@ -1,6 +1,6 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
-import { db, Course, Lesson, eq, asc } from 'astro:db';
+import { db, Course, Lesson, LessonProgress, UserStats, eq, and, asc } from 'astro:db';
 import { actions } from 'astro:actions';
 
 const { courseId } = Astro.params;
@@ -11,6 +11,17 @@ const course = await db.select().from(Course).where(eq(Course.id, courseId)).the
 if (!course) return Astro.redirect('/admin');
 
 const lessons = await db.select().from(Lesson).where(eq(Lesson.courseId, courseId)).orderBy(asc(Lesson.order));
+
+// El progreso es por estudiante: en vez de un unico estado "completada",
+// se muestra cuantos estudiantes la completaron sobre el total.
+const totalStudents = await db.select().from(UserStats).where(eq(UserStats.role, 'student')).then(rows => rows.length);
+const completionCountByLesson = new Map<string, number>();
+for (const lesson of lessons) {
+  const count = await db.select().from(LessonProgress)
+    .where(and(eq(LessonProgress.lessonId, lesson.id), eq(LessonProgress.isCompleted, true)))
+    .then(rows => rows.length);
+  completionCountByLesson.set(lesson.id, count);
+}
 ---
 
 <AdminLayout title={`Lecciones: ${course.title}`}>
@@ -40,7 +51,7 @@ const lessons = await db.select().from(Lesson).where(eq(Lesson.courseId, courseI
             <td>{l.order}</td>
             <td><strong>{l.title}</strong></td>
             <td>{l.duration} min</td>
-            <td>{l.isCompleted ? '✅ Completada' : '⏳ Pendiente'}</td>
+            <td>{completionCountByLesson.get(l.id) ?? 0} / {totalStudents} estudiantes</td>
             <td>
               <form action={actions.deleteLesson} method="POST" onsubmit="return confirm('¿Eliminar esta lección?')">
                 <input type="hidden" name="id" value={l.id} />

@@ -3,11 +3,17 @@ import StudentLayout from '../layouts/StudentLayout.astro';
 import CourseCard from '../components/CourseCard.astro';
 import SidebarQuests from '../components/SidebarQuests.astro';
 import { db, Course, Lesson } from 'astro:db';
+import { withCompletion } from '../lib/progress';
+import { getCompletedLessonIds } from '../lib/progressQueries';
 
-const [coursesData, lessonsData] = await Promise.all([
+const currentUser = Astro.locals.user as { userId?: number } | undefined;
+
+const [coursesData, rawLessonsData, completedLessonIds] = await Promise.all([
   db.select().from(Course),
-  db.select().from(Lesson)
+  db.select().from(Lesson),
+  getCompletedLessonIds(currentUser?.userId)
 ]);
+const lessonsData = withCompletion(rawLessonsData, completedLessonIds);
 
 const enrichedCourses = coursesData.map(c => {
   const cl = lessonsData.filter(l => l.courseId === c.id);

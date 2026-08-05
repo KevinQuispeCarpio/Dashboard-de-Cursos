@@ -1,4 +1,4 @@
-import { db, Course, Lesson, UserStats, Certificate, ActivityFeed, eq, sql, and } from 'astro:db';
+import { db, Course, Lesson, UserStats, Certificate, ActivityFeed, LessonProgress, eq, sql, and } from 'astro:db';
 import { defineAction } from 'astro:actions';
 import { z } from 'astro:schema';
 import {
@@ -62,9 +62,9 @@ export const server = {
 
       // 2. Crear lecciones de prueba automáticamente
       await db.insert(Lesson).values([
-        { id: `${id}-l1`, courseId: id, title: 'Introducción y Bienvenida', duration: '10', order: 1, isCompleted: false },
-        { id: `${id}-l2`, courseId: id, title: 'Fundamentos Teóricos', duration: '25', order: 2, isCompleted: false },
-        { id: `${id}-l3`, courseId: id, title: 'Práctica Guiada', duration: '45', order: 3, isCompleted: false }
+        { id: `${id}-l1`, courseId: id, title: 'Introducción y Bienvenida', duration: '10', order: 1 },
+        { id: `${id}-l2`, courseId: id, title: 'Fundamentos Teóricos', duration: '25', order: 2 },
+        { id: `${id}-l3`, courseId: id, title: 'Práctica Guiada', duration: '45', order: 3 }
       ]);
 
       return { success: true };
@@ -76,6 +76,10 @@ export const server = {
     input: z.object({ id: z.string() }),
     handler: async (input, context) => {
       requireRole(context, ['admin']);
+      const courseLessons = await db.select().from(Lesson).where(eq(Lesson.courseId, input.id));
+      for (const lesson of courseLessons) {
+        await db.delete(LessonProgress).where(eq(LessonProgress.lessonId, lesson.id));
+      }
       await db.delete(Lesson).where(eq(Lesson.courseId, input.id));
       await db.delete(Course).where(eq(Course.id, input.id));
       return { success: true };
@@ -124,7 +128,6 @@ export const server = {
         title: input.title,
         duration: input.duration,
         order,
-        isCompleted: false
       });
       return { success: true };
     }
@@ -138,6 +141,7 @@ export const server = {
     }),
     handler: async (input, context) => {
       requireRole(context, ['admin']);
+      await db.delete(LessonProgress).where(eq(LessonProgress.lessonId, input.id));
       await db.delete(Lesson).where(eq(Lesson.id, input.id));
       return { success: true, redirect: `/admin/lessons/${input.courseId}` };
     }
@@ -148,33 +152,46 @@ export const server = {
     accept: 'form',
     input: z.object({
       id: z.string(),
-      isCompleted: z.string()
     }),
     handler: async (input, context) => {
       const session = requireRole(context, ['student', 'admin']);
-      const newState = input.isCompleted === 'false'; // Si era false, ahora es true
 
       const lesson = await db.select().from(Lesson).where(eq(Lesson.id, input.id)).then(res => res[0]);
       if (!lesson) {
         throw new Error('Leccion no encontrada');
       }
 
-      await db.update(Lesson)
-        .set({ isCompleted: newState })
-        .where(eq(Lesson.id, input.id));
+      // El estado se lee y se alterna del lado del servidor, por usuario:
+      // el cliente solo manda el id de la leccion, nunca el estado "actual".
+      const progress = await db.select().from(LessonProgress)
+        .where(and(eq(LessonProgress.userId, session.userId), eq(LessonProgress.lessonId, input.id)))
+        .then(res => res[0]);
+
+      const wasCompleted = progress?.isCompleted ?? false;
+      const wasXpAwarded = progress?.xpAwarded ?? false;
+      const newState = !wasCompleted;
+
+      // El XP solo se otorga la primera vez que ESTE usuario completa la
+      // leccion. Alternar completada/incompleta despues no vuelve a otorgarlo.
+      const shouldAwardXp = newState && !wasXpAwarded;
+
+      if (progress) {
+        await db.update(LessonProgress)
+          .set({ isCompleted: newState, xpAwarded: wasXpAwarded || shouldAwardXp })
+          .where(eq(LessonProgress.id, progress.id));
+      } else {
+        await db.insert(LessonProgress).values({
+          userId: session.userId,
+          lessonId: input.id,
+          isCompleted: newState,
+          xpAwarded: shouldAwardXp,
+        });
+      }
 
       let levelUp = false;
       let newLevel: number | undefined;
 
-      // El XP solo se otorga la primera vez que la leccion se completa.
-      // Alternar completada/incompleta despues no vuelve a otorgarlo.
-      const shouldAwardXp = newState && !lesson.xpAwarded;
-
       if (shouldAwardXp) {
-        await db.update(Lesson)
-          .set({ xpAwarded: true })
-          .where(eq(Lesson.id, input.id));
-
         await db.update(UserStats)
           .set({ points: sql`${UserStats.points} + ${XP_PER_LESSON}` })
           .where(eq(UserStats.id, session.userId));
@@ -201,10 +218,13 @@ export const server = {
         }
       }
 
-      // Si el curso quedo 100% completo, emitir el certificado (una sola vez).
+      // Si el curso quedo 100% completo PARA ESTE USUARIO, emitir su certificado.
       if (newState) {
         const courseLessons = await db.select().from(Lesson).where(eq(Lesson.courseId, lesson.courseId));
-        const courseCompleted = courseLessons.length > 0 && courseLessons.every(l => l.isCompleted);
+        const userProgress = await db.select().from(LessonProgress)
+          .where(and(eq(LessonProgress.userId, session.userId), eq(LessonProgress.isCompleted, true)));
+        const completedLessonIds = new Set(userProgress.map(p => p.lessonId));
+        const courseCompleted = courseLessons.length > 0 && courseLessons.every(l => completedLessonIds.has(l.id));
 
         if (courseCompleted) {
           const existingCertificate = await db.select().from(Certificate)

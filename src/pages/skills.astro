@@ -1,9 +1,15 @@
 ---
 import StudentLayout from '../layouts/StudentLayout.astro';
 import { db, Course, Lesson } from 'astro:db';
+import { withCompletion } from '../lib/progress';
+import { getCompletedLessonIds } from '../lib/progressQueries';
+
+const currentUser = Astro.locals.user as { userId?: number } | undefined;
 
 const courses = await db.select().from(Course);
-const lessons = await db.select().from(Lesson);
+const rawLessons = await db.select().from(Lesson);
+const completedLessonIds = await getCompletedLessonIds(currentUser?.userId);
+const lessons = withCompletion(rawLessons, completedLessonIds);
 
 // Calcular progreso real por categorías
 const getCategoryProgress = (category: string) => {

@@ -2,11 +2,17 @@
 import StudentLayout from '../layouts/StudentLayout.astro';
 import CourseCard from '../components/CourseCard.astro';
 import { db, Course, Lesson, desc } from 'astro:db';
+import { withCompletion } from '../lib/progress';
+import { getCompletedLessonIds } from '../lib/progressQueries';
 
-const [coursesData, lessonsData] = await Promise.all([
+const currentUser = Astro.locals.user as { userId?: number } | undefined;
+
+const [coursesData, rawLessonsData, completedLessonIds] = await Promise.all([
   db.select().from(Course).orderBy(desc(Course.createdAt)),
-  db.select().from(Lesson)
+  db.select().from(Lesson),
+  getCompletedLessonIds(currentUser?.userId)
 ]);
+const lessonsData = withCompletion(rawLessonsData, completedLessonIds);
 
 // Procesar cursos con su progreso real
 const allCoursesWithProgress = coursesData.map(c => {

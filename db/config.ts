@@ -20,8 +20,6 @@ const Lesson = defineTable({
     title: column.text(),
     duration: column.text(),
     order: column.number(),
-    isCompleted: column.boolean({ default: false }),
-    xpAwarded: column.boolean({ default: false }),
   }
 });
 
@@ -66,6 +64,19 @@ const Certificate = defineTable({
   }
 });
 
+// Progreso por estudiante. Antes, `isCompleted`/`xpAwarded` vivian en
+// `Lesson` como una sola columna global: cualquier estudiante que completara
+// una leccion la marcaba como completada para TODOS los estudiantes.
+const LessonProgress = defineTable({
+  columns: {
+    id: column.number({ primaryKey: true }),
+    userId: column.number({ references: () => UserStats.columns.id }),
+    lessonId: column.text({ references: () => Lesson.columns.id }),
+    isCompleted: column.boolean({ default: false }),
+    xpAwarded: column.boolean({ default: false }),
+  }
+});
+
 export default defineDb({
-  tables: { Course, Lesson, UserStats, DailyQuest, ActivityFeed, Certificate },
+  tables: { Course, Lesson, UserStats, DailyQuest, ActivityFeed, Certificate, LessonProgress },
 });

@@ -3,16 +3,22 @@ import StudentLayout from '../../layouts/StudentLayout.astro';
 import { db, Course, Lesson, eq, asc } from 'astro:db';
 import { actions } from 'astro:actions';
 import { XP_PER_LESSON } from '../../lib/gamification';
+import { withCompletion } from '../../lib/progress';
+import { getCompletedLessonIds } from '../../lib/progressQueries';
 
 export const prerender = false;
 
 const { id } = Astro.params;
 if (!id) return Astro.redirect('/');
 
-const [courses, lessons] = await Promise.all([
+const currentUser = Astro.locals.user as { userId?: number } | undefined;
+
+const [courses, rawLessons, completedLessonIds] = await Promise.all([
   db.select().from(Course).where(eq(Course.id, id)),
-  db.select().from(Lesson).where(eq(Lesson.courseId, id)).orderBy(asc(Lesson.order))
+  db.select().from(Lesson).where(eq(Lesson.courseId, id)).orderBy(asc(Lesson.order)),
+  getCompletedLessonIds(currentUser?.userId)
 ]);
+const lessons = withCompletion(rawLessons, completedLessonIds);
 
 const course = courses[0];
 if (!course) return Astro.redirect('/');
@@ -98,7 +104,6 @@ const toggleOutcome = result?.data?.success && result.data.xpAwarded
           <div class="vd-right">
             <form action={actions.toggleLesson} method="POST">
               <input type="hidden" name="id" value={currentLesson.id} />
-              <input type="hidden" name="isCompleted" value={String(currentLesson.isCompleted)} />
               <button type="submit" class={`complete-action ${currentLesson.isCompleted ? 'is-done' : ''}`}>
                 {currentLesson.isCompleted ? '✓ Completada' : 'Marcar como completada'}
               </button>

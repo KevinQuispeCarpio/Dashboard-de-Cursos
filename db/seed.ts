@@ -1,4 +1,4 @@
-import { db, Course, Lesson, UserStats, DailyQuest, ActivityFeed } from 'astro:db';
+import { db, Course, Lesson, UserStats, DailyQuest, ActivityFeed, LessonProgress } from 'astro:db';
 import { hashPassword } from '../src/lib/auth';
 
 export default async function seed() {
@@ -8,10 +8,10 @@ export default async function seed() {
     { id: 'css-grid', title: 'Mastering CSS Grid', instructor: 'Lucía S. Blanco', description: 'Crea layouts imposibles con CSS puro.', image: 'linear-gradient(135deg, #f43f5e 0%, #fb923c 100%)', category: 'UI/UX Design', themeColor: '#f43f5e' }
   ]);
 
-  // Lecciones
+  // Lecciones (contenido; el progreso vive en LessonProgress, por estudiante)
   await db.insert(Lesson).values([
-    { id: 'l1', courseId: 'astro-5', title: 'Iniciando el viaje', duration: '10', order: 1, isCompleted: true },
-    { id: 'l2', courseId: 'astro-5', title: 'Islas de Astro', duration: '20', order: 2, isCompleted: false }
+    { id: 'l1', courseId: 'astro-5', title: 'Iniciando el viaje', duration: '10', order: 1 },
+    { id: 'l2', courseId: 'astro-5', title: 'Islas de Astro', duration: '20', order: 2 }
   ]);
 
   // Usuarios: Un Estudiante y un Administrador
@@ -43,6 +43,11 @@ export default async function seed() {
       level: 99,
       rank: 'Administrador',
     },
+  ]);
+
+  // El estudiante de ejemplo ya tiene la primera lección completada
+  await db.insert(LessonProgress).values([
+    { userId: 1, lessonId: 'l1', isCompleted: true, xpAwarded: true }
   ]);
 
   await db.insert(DailyQuest).values([

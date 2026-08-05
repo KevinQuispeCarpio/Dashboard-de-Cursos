@@ -1,17 +1,21 @@
 ---
 import StudentLayout from '../../../layouts/StudentLayout.astro';
 import { db, Course, Lesson, UserStats, Certificate, eq, and, asc } from 'astro:db';
+import { withCompletion } from '../../../lib/progress';
+import { getCompletedLessonIds } from '../../../lib/progressQueries';
 
 const { id } = Astro.params;
 if (!id) return Astro.redirect('/');
 const currentUser = Astro.locals.user as { userId?: number } | undefined;
 if (!currentUser?.userId) return Astro.redirect('/login');
 
-const [courses, lessons, stats] = await Promise.all([
+const [courses, rawLessons, stats, completedLessonIds] = await Promise.all([
   db.select().from(Course).where(eq(Course.id, id)),
   db.select().from(Lesson).where(eq(Lesson.courseId, id)).orderBy(asc(Lesson.order)),
-  db.select().from(UserStats).where(eq(UserStats.id, currentUser.userId))
+  db.select().from(UserStats).where(eq(UserStats.id, currentUser.userId)),
+  getCompletedLessonIds(currentUser.userId)
 ]);
+const lessons = withCompletion(rawLessons, completedLessonIds);
 
 const course = courses[0];
 const user = stats[0];
