@@ -1,7 +1,7 @@
 ---
 import StudentLayout from '../layouts/StudentLayout.astro';
 import { db, Course, Lesson } from 'astro:db';
-import { withCompletion } from '../lib/progress';
+import { getCategoryProgress, withCompletion } from '../lib/progress';
 import { getCompletedLessonIds } from '../lib/progressQueries';
 
 const currentUser = Astro.locals.user as { userId?: number } | undefined;
@@ -11,26 +11,9 @@ const rawLessons = await db.select().from(Lesson);
 const completedLessonIds = await getCompletedLessonIds(currentUser?.userId);
 const lessons = withCompletion(rawLessons, completedLessonIds);
 
-// Calcular progreso real por categorías
-const getCategoryProgress = (category: string) => {
-  const categoryCourses = courses.filter(c => c.category === category);
-  if (categoryCourses.length === 0) return 0;
-  
-  let totalL = 0;
-  let compL = 0;
-  
-  categoryCourses.forEach(c => {
-    const cl = lessons.filter(l => l.courseId === c.id);
-    totalL += cl.length;
-    compL += cl.filter(l => l.isCompleted).length;
-  });
-  
-  return totalL > 0 ? Math.round((compL / totalL) * 100) : 0;
-};
-
-const webDevProgress = getCategoryProgress('Web Development');
-const designProgress = getCategoryProgress('UI/UX Design');
-const dataProgress = getCategoryProgress('Data Science');
+const webDevProgress = getCategoryProgress(courses, lessons, 'Web Development');
+const designProgress = getCategoryProgress(courses, lessons, 'UI/UX Design');
+const dataProgress = getCategoryProgress(courses, lessons, 'Data Science');
 
 const skills = [
   { id: 1, name: 'Web Core', x: 50, y: 15, unlocked: webDevProgress > 0, desc: 'Dominio de HTML5 semántico y CSS moderno. Desbloqueado al iniciar cursos de Web Dev.', progress: webDevProgress },

@@ -3,7 +3,7 @@ import StudentLayout from '../layouts/StudentLayout.astro';
 import { db, UserStats, Course, Lesson, ActivityFeed, eq, asc } from 'astro:db';
 import { actions } from 'astro:actions';
 import { ACTIVITY_PREFIX, calculateStreak } from '../lib/gamification';
-import { withCompletion } from '../lib/progress';
+import { getCategoryProgress, isCourseCompleted, withCompletion } from '../lib/progress';
 import { getCompletedLessonIds } from '../lib/progressQueries';
 
 const currentUser = Astro.locals.user as { userId?: number } | undefined;
@@ -36,10 +36,18 @@ const achievements = [
 
 const streak = calculateStreak(userActivity.map(a => a.timestamp));
 
-const completedCoursesCount = courses.filter(c => {
-  const courseLessons = lessons.filter(l => l.courseId === c.id);
-  return courseLessons.length > 0 && courseLessons.every(l => l.isCompleted);
-}).length;
+const completedCoursesCount = courses.filter(c =>
+  isCourseCompleted(lessons.filter(l => l.courseId === c.id))
+).length;
+
+// Progreso real por categoría (solo las que tienen al menos un curso),
+// en vez de los porcentajes fijos que se mostraban antes.
+const SKILL_BAR_COLORS = ['var(--hub-accent)', '#f43f5e', '#10b981', '#f59e0b'];
+const skillCategories = [...new Set(courses.map(c => c.category))].map((category, i) => ({
+  category,
+  progress: getCategoryProgress(courses, lessons, category),
+  color: SKILL_BAR_COLORS[i % SKILL_BAR_COLORS.length],
+}));
 ---
 
 <StudentLayout title="Mi Perfil | AstroLearn">
@@ -108,18 +116,12 @@ const completedCoursesCount = courses.filter(c => {
           <p>Visualización de Habilidades próximamente...</p>
         </div>
         <div class="skill-bars">
-          <div class="skill-item">
-            <div class="s-labels"><span>Frontend</span><span>85%</span></div>
-            <div class="s-bar"><div class="s-fill" style="width: 85%"></div></div>
-          </div>
-          <div class="skill-item">
-            <div class="s-labels"><span>Diseño UI</span><span>60%</span></div>
-            <div class="s-bar"><div class="s-fill" style="width: 60%; background: #f43f5e"></div></div>
-          </div>
-          <div class="skill-item">
-            <div class="s-labels"><span>Backend</span><span>40%</span></div>
-            <div class="s-bar"><div class="s-fill" style="width: 40%; background: #10b981"></div></div>
-          </div>
+          {skillCategories.map(s => (
+            <div class="skill-item">
+              <div class="s-labels"><span>{s.category}</span><span>{s.progress}%</span></div>
+              <div class="s-bar"><div class="s-fill" style={`width: ${s.progress}%; background: ${s.color}`}></div></div>
+            </div>
+          ))}
         </div>
       </section>
     </div>

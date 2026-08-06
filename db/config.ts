@@ -37,12 +37,14 @@ const UserStats = defineTable({
   }
 });
 
+// El cumplimiento de una misión es por estudiante y se deriva de
+// ActivityFeed (ver hasActivityToday en gamification.ts), no se guarda aquí:
+// una sola columna `isCompleted` la marcaría como hecha para TODOS.
 const DailyQuest = defineTable({
   columns: {
     id: column.text({ primaryKey: true }),
     title: column.text(),
     rewardXP: column.number(),
-    isCompleted: column.boolean({ default: false }),
   }
 });
 

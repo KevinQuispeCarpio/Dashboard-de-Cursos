@@ -51,7 +51,7 @@ export default async function seed() {
   ]);
 
   await db.insert(DailyQuest).values([
-    { id: 'q1', title: 'Completa una lección', rewardXP: 100, isCompleted: false }
+    { id: 'q1', title: 'Completa una lección', rewardXP: 100 }
   ]);
 
   await db.insert(ActivityFeed).values([

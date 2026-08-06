@@ -10,6 +10,7 @@ import {
   verifyPassword,
 } from '../lib/auth';
 import { XP_PER_LESSON, calculateLevel, ACTIVITY_PREFIX } from '../lib/gamification';
+import { isCourseCompleted, shouldAwardXp, withCompletion } from '../lib/progress';
 
 type ActionContext = {
   cookies: {
@@ -173,25 +174,25 @@ export const server = {
 
       // El XP solo se otorga la primera vez que ESTE usuario completa la
       // leccion. Alternar completada/incompleta despues no vuelve a otorgarlo.
-      const shouldAwardXp = newState && !wasXpAwarded;
+      const awardXp = shouldAwardXp(wasCompleted, wasXpAwarded);
 
       if (progress) {
         await db.update(LessonProgress)
-          .set({ isCompleted: newState, xpAwarded: wasXpAwarded || shouldAwardXp })
+          .set({ isCompleted: newState, xpAwarded: wasXpAwarded || awardXp })
           .where(eq(LessonProgress.id, progress.id));
       } else {
         await db.insert(LessonProgress).values({
           userId: session.userId,
           lessonId: input.id,
           isCompleted: newState,
-          xpAwarded: shouldAwardXp,
+          xpAwarded: awardXp,
         });
       }
 
       let levelUp = false;
       let newLevel: number | undefined;
 
-      if (shouldAwardXp) {
+      if (awardXp) {
         await db.update(UserStats)
           .set({ points: sql`${UserStats.points} + ${XP_PER_LESSON}` })
           .where(eq(UserStats.id, session.userId));
@@ -224,9 +225,8 @@ export const server = {
         const userProgress = await db.select().from(LessonProgress)
           .where(and(eq(LessonProgress.userId, session.userId), eq(LessonProgress.isCompleted, true)));
         const completedLessonIds = new Set(userProgress.map(p => p.lessonId));
-        const courseCompleted = courseLessons.length > 0 && courseLessons.every(l => completedLessonIds.has(l.id));
 
-        if (courseCompleted) {
+        if (isCourseCompleted(withCompletion(courseLessons, completedLessonIds))) {
           const existingCertificate = await db.select().from(Certificate)
             .where(and(eq(Certificate.userId, session.userId), eq(Certificate.courseId, lesson.courseId)));
 
@@ -243,8 +243,8 @@ export const server = {
       }
 
       return levelUp
-        ? { success: true, xpAwarded: shouldAwardXp, levelUp: true, newLevel }
-        : { success: true, xpAwarded: shouldAwardXp, levelUp: false };
+        ? { success: true, xpAwarded: awardXp, levelUp: true, newLevel }
+        : { success: true, xpAwarded: awardXp, levelUp: false };
     }
   }),
 

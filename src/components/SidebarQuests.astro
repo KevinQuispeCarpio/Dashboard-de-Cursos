@@ -1,5 +1,6 @@
 ---
 import { db, DailyQuest, UserStats, ActivityFeed, desc, eq } from 'astro:db';
+import { ACTIVITY_PREFIX, hasActivityToday } from '../lib/gamification';
 
 const currentUser = Astro.locals.user as { userId?: number } | undefined;
 
@@ -12,6 +13,17 @@ const [quests, stats, activities] = await Promise.all([
 ]);
 
 const user = stats[0];
+
+// La única misión que existe hoy es "completar una lección"; se marca
+// hecha por-estudiante si su actividad de hoy incluye una lección completada.
+const userLessonActivity = user
+  ? await db.select().from(ActivityFeed).where(eq(ActivityFeed.user, user.userName))
+  : [];
+const questCompletedToday = hasActivityToday(
+  userLessonActivity
+    .filter(a => a.action.startsWith(ACTIVITY_PREFIX.lesson))
+    .map(a => a.timestamp)
+);
 ---
 
 <aside class="quests-sidebar">
@@ -46,12 +58,12 @@ const user = stats[0];
     <h3>Misiones Diarias 🎯</h3>
     <div class="quest-list">
       {quests.map(q => (
-        <div class={`quest-item ${q.isCompleted ? 'completed' : ''}`}>
+        <div class={`quest-item ${questCompletedToday ? 'completed' : ''}`}>
           <div class="q-content">
             <span class="q-title">{q.title}</span>
             <span class="q-reward">+{q.rewardXP} XP</span>
           </div>
-          <div class="q-status">{q.isCompleted ? '✅' : '⏳'}</div>
+          <div class="q-status">{questCompletedToday ? '✅' : '⏳'}</div>
         </div>
       ))}
     </div>

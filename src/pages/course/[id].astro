@@ -3,7 +3,7 @@ import StudentLayout from '../../layouts/StudentLayout.astro';
 import { db, Course, Lesson, eq, asc } from 'astro:db';
 import { actions } from 'astro:actions';
 import { XP_PER_LESSON } from '../../lib/gamification';
-import { withCompletion } from '../../lib/progress';
+import { isCourseCompleted, withCompletion } from '../../lib/progress';
 import { getCompletedLessonIds } from '../../lib/progressQueries';
 
 export const prerender = false;
@@ -25,7 +25,7 @@ if (!course) return Astro.redirect('/');
 
 const currentLesson = lessons.find(l => !l.isCompleted) || lessons[0];
 const hasLessons = lessons.length > 0;
-const isCompleted = hasLessons && lessons.every(l => l.isCompleted);
+const isCompleted = isCourseCompleted(lessons);
 
 // Capturar el resultado de la acción toggleLesson
 const result = Astro.getActionResult(actions.toggleLesson);

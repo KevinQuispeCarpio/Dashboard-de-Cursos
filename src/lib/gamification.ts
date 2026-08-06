@@ -30,3 +30,11 @@ export function calculateStreak(activityTimestamps: Date[], now = new Date()): n
 
   return streak;
 }
+
+/**
+ * Si alguna de las marcas de tiempo cae en el día de hoy (hora local).
+ */
+export function hasActivityToday(activityTimestamps: Date[], now = new Date()): boolean {
+  const today = now.toDateString();
+  return activityTimestamps.some(d => d.toDateString() === today);
+}

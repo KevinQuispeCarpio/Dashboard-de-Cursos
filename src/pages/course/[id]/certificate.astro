@@ -1,7 +1,7 @@
 ---
 import StudentLayout from '../../../layouts/StudentLayout.astro';
 import { db, Course, Lesson, UserStats, Certificate, eq, and, asc } from 'astro:db';
-import { withCompletion } from '../../../lib/progress';
+import { isCourseCompleted, withCompletion } from '../../../lib/progress';
 import { getCompletedLessonIds } from '../../../lib/progressQueries';
 
 const { id } = Astro.params;
@@ -22,7 +22,7 @@ const user = stats[0];
 
 if (!course) return Astro.redirect('/');
 
-const isCompleted = lessons.length > 0 && lessons.every(l => l.isCompleted);
+const isCompleted = isCourseCompleted(lessons);
 
 // Si no está completado, no puede ver el certificado
 if (!isCompleted) return Astro.redirect(`/course/${id}`);
